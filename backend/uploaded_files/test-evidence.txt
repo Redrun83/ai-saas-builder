@@ -1,1 +1,1 @@
-This is a test MFA policy evidence document. MFA is required for admin access.
+MFA is enforced for all administrator accounts using authenticator app and conditional access.

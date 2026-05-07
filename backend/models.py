@@ -38,6 +38,10 @@ class Evidence(Base):
     evidence_type = Column(String)
     content_summary = Column(Text, nullable=True)
     validation_score = Column(Float, default=0.0)
+    missing_requirements = Column(Text, nullable=True)
+    confidence_score = Column(Float, default=0.0)
+    remediation_recommendation = Column(Text, nullable=True)
+    analysis_status = Column(String, default="pending")
     created_at = Column(DateTime, default=datetime.utcnow)
 
 

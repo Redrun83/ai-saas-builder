@@ -219,3 +219,56 @@ async def data_upload_evidence(control_id: int = Form(...), file: UploadFile = F
 
     finally:
         db.close()
+
+
+@app.post("/data/evidence/{evidence_id}/analyze")
+def analyze_evidence(evidence_id: int):
+    from pathlib import Path
+    from database import SessionLocal
+    from models import Evidence, Control
+    from services.evidence_validator import validate_evidence_against_control
+
+    db = SessionLocal()
+
+    try:
+        evidence = db.query(Evidence).filter(Evidence.id == evidence_id).first()
+
+        if not evidence:
+            return {"ok": False, "error": "Evidence not found", "evidence_id": evidence_id}
+
+        control = db.query(Control).filter(Control.id == evidence.control_id).first()
+
+        if not control:
+            return {"ok": False, "error": "Linked control not found", "control_id": evidence.control_id}
+
+        file_path = Path(__file__).resolve().parent / "uploaded_files" / evidence.filename
+
+        result = validate_evidence_against_control(
+            str(file_path),
+            control.title,
+            control.description,
+        )
+
+        evidence.validation_score = result["validation_score"]
+        evidence.confidence_score = result["confidence_score"]
+        evidence.missing_requirements = result["missing_requirements"]
+        evidence.remediation_recommendation = result["remediation_recommendation"]
+        evidence.analysis_status = result["analysis_status"]
+
+        db.commit()
+        db.refresh(evidence)
+
+        return {
+            "ok": True,
+            "evidence_id": evidence.id,
+            "control_id": control.id,
+            "control_title": control.title,
+            "validation_score": evidence.validation_score,
+            "confidence_score": evidence.confidence_score,
+            "missing_requirements": evidence.missing_requirements,
+            "remediation_recommendation": evidence.remediation_recommendation,
+            "analysis_status": evidence.analysis_status,
+        }
+
+    finally:
+        db.close()
