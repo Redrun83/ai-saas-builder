@@ -2,6 +2,16 @@ from datetime import datetime
 from sqlalchemy import Column, DateTime, Float, Integer, String, Text
 from database import Base
 
+class Organization(Base):
+    __tablename__ = "organizations"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, unique=True, index=True)
+    country = Column(String, default="EU")
+    sector = Column(String, nullable=True)
+    size = Column(String, default="SME")
+    created_at = Column(DateTime, default=datetime.utcnow)
+    
 
 class Regulation(Base):
     __tablename__ = "regulations"

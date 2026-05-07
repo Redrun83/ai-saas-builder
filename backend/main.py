@@ -600,3 +600,78 @@ def data_evidence_requirements():
 
     finally:
         db.close()
+
+
+@app.post("/data/organizations")
+def create_organization(payload: dict):
+    from database import SessionLocal
+    from models import Organization
+
+    db = SessionLocal()
+
+    try:
+        name = payload.get("name")
+        country = payload.get("country", "EU")
+        sector = payload.get("sector")
+        size = payload.get("size", "SME")
+
+        if not name:
+            return {"ok": False, "error": "Organization name is required"}
+
+        existing = db.query(Organization).filter(Organization.name == name).first()
+
+        if existing:
+            return {
+                "ok": True,
+                "organization_id": existing.id,
+                "name": existing.name,
+                "message": "Organization already exists",
+            }
+
+        organization = Organization(
+            name=name,
+            country=country,
+            sector=sector,
+            size=size,
+        )
+
+        db.add(organization)
+        db.commit()
+        db.refresh(organization)
+
+        return {
+            "ok": True,
+            "organization_id": organization.id,
+            "name": organization.name,
+            "country": organization.country,
+            "sector": organization.sector,
+            "size": organization.size,
+        }
+
+    finally:
+        db.close()
+
+
+@app.get("/data/organizations")
+def list_organizations():
+    from database import SessionLocal
+    from models import Organization
+
+    db = SessionLocal()
+
+    try:
+        rows = db.query(Organization).all()
+
+        return [
+            {
+                "id": row.id,
+                "name": row.name,
+                "country": row.country,
+                "sector": row.sector,
+                "size": row.size,
+            }
+            for row in rows
+        ]
+
+    finally:
+        db.close()
