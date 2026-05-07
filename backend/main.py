@@ -272,3 +272,38 @@ def analyze_evidence(evidence_id: int):
 
     finally:
         db.close()
+
+
+@app.get("/data/compliance/nis2-score")
+def data_nis2_score():
+    from database import SessionLocal
+    from models import Control, Evidence, ComplianceScore
+    from services.scoring_engine import calculate_nis2_score
+
+    db = SessionLocal()
+
+    try:
+        controls = db.query(Control).filter(Control.regulation == "NIS2").all()
+        evidence = db.query(Evidence).all()
+
+        evidence_by_control = {}
+
+        for item in evidence:
+            evidence_by_control.setdefault(item.control_id, []).append(item)
+
+        result = calculate_nis2_score(controls, evidence_by_control)
+
+        score_record = ComplianceScore(
+            organization_id=1,
+            regulation="NIS2",
+            score=result["overall_score"],
+            confidence=0.65,
+        )
+
+        db.add(score_record)
+        db.commit()
+
+        return result
+
+    finally:
+        db.close()
