@@ -1,0 +1,386 @@
+import os
+import json
+import time
+import shutil
+import subprocess
+from pathlib import Path
+from datetime import datetime
+from dotenv import load_dotenv
+from openai import OpenAI
+
+load_dotenv()
+
+client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
+
+MODEL = os.getenv("OPENAI_MODEL", "gpt-4.1")
+MODE = os.getenv("AGENT_MODE", "safe")  # safe | autonomous
+AWS_REGION = os.getenv("AWS_REGION", "eu-central-1")
+
+ROOT = Path.cwd()
+LOG_DIR = ROOT / "agent_logs"
+LOG_DIR.mkdir(exist_ok=True)
+
+MAX_RETRIES = 3
+
+USER_PROMPT = """
+Build the MVP for my compliance SaaS:
+- FastAPI backend
+- simple React frontend
+- PostgreSQL-compatible DB
+- Dockerfile
+- Terraform for AWS
+- GitHub Actions deployment pipeline
+- evidence upload API
+- control checklist API
+- basic scoring engine
+"""
+
+
+ALLOWED_COMMAND_PREFIXES = [
+    "git status",
+    "git add",
+    "git commit",
+    "git push",
+    "terraform fmt",
+    "terraform init",
+    "terraform validate",
+    "terraform plan",
+    "terraform apply",
+    "terraform show",
+    "docker build",
+    "python3",
+    "pip",
+    "npm",
+    "ls",
+    "cat",
+    "mkdir",
+]
+
+
+BLOCKED_PATTERNS = [
+    "rm -rf /",
+    "terraform destroy",
+    "aws iam delete",
+    "aws organizations",
+    "aws account",
+    "aws billing",
+    "aws budgets delete",
+    "aws s3 rm",
+    "aws rds delete",
+    "aws ec2 terminate",
+]
+
+
+def log(message: str):
+    timestamp = datetime.utcnow().isoformat()
+    line = f"[{timestamp}] {message}"
+    print(line)
+
+    with open(LOG_DIR / "agent.log", "a") as f:
+        f.write(line + "\n")
+
+
+def save_json(name: str, data):
+    with open(LOG_DIR / name, "w") as f:
+        json.dump(data, f, indent=2)
+
+
+def run_command(command: str, cwd: Path = ROOT, allow_apply: bool = False):
+    command = command.strip()
+
+    for blocked in BLOCKED_PATTERNS:
+        if blocked in command:
+            raise RuntimeError(f"Blocked dangerous command: {command}")
+
+    if not any(command.startswith(prefix) for prefix in ALLOWED_COMMAND_PREFIXES):
+        raise RuntimeError(f"Command not allowlisted: {command}")
+
+    if command.startswith("terraform apply") and not allow_apply:
+        raise RuntimeError("terraform apply blocked unless allow_apply=True")
+
+    log(f"Running command: {command}")
+
+    result = subprocess.run(
+        command,
+        cwd=str(cwd),
+        shell=True,
+        capture_output=True,
+        text=True,
+    )
+
+    output = {
+        "command": command,
+        "returncode": result.returncode,
+        "stdout": result.stdout,
+        "stderr": result.stderr,
+    }
+
+    log(f"Exit code: {result.returncode}")
+
+    if result.stdout:
+        log(result.stdout[:3000])
+
+    if result.stderr:
+        log(result.stderr[:3000])
+
+    return output
+
+
+def llm_json(system_prompt: str, user_prompt: str):
+    response = client.chat.completions.create(
+        model=MODEL,
+        temperature=0.2,
+        messages=[
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_prompt},
+        ],
+    )
+
+    content = response.choices[0].message.content
+
+    try:
+        return json.loads(content)
+    except json.JSONDecodeError:
+        log("Model did not return valid JSON. Raw output saved.")
+        with open(LOG_DIR / "invalid_json.txt", "w") as f:
+            f.write(content)
+        raise
+
+
+def create_plan(prompt: str):
+    system = """
+You are a senior cloud architect and DevOps engineer.
+
+Return ONLY valid JSON with this shape:
+
+{
+  "goal": "...",
+  "architecture": "...",
+  "steps": [
+    {
+      "id": 1,
+      "name": "...",
+      "description": "...",
+      "files_to_create": ["..."],
+      "commands": ["..."],
+      "risk": "low|medium|high"
+    }
+  ],
+  "safety_notes": ["..."]
+}
+
+Rules:
+- Prefer AWS ECS/Fargate, ECR,  or Aurora Serverless only if needed.
+- For first MVP, avoid RDS, expensive resources and advanced networking.
+- Use local Docker PostgreSQL or lightweight alternatives.
+- Prefer lowest-cost AWS resources.
+- Avoid NAT gateways, VPC complexity, and managed databases initially.
+- Terraform must be used for cloud infrastructure.
+- GitHub Actions may be generated.
+- Do not include destructive commands.
+- Do not include terraform apply unless absolutely necessary.
+"""
+    return llm_json(system, prompt)
+
+
+def generate_files(prompt: str, plan: dict, previous_feedback: str = ""):
+    system = """
+You generate production-oriented project files.
+
+Return ONLY valid JSON with this shape:
+
+{
+  "files": [
+    {
+      "path": "relative/path",
+      "content": "full file content"
+    }
+  ],
+  "commands": [
+    "command to validate/build but not deploy destructively"
+  ],
+  "notes": ["..."]
+}
+
+Rules:
+- Paths must be relative.
+- Do not use placeholders like TODO unless truly unavoidable.
+- Generate minimal but runnable code.
+- Include requirements.txt or package.json if needed.
+- Include Dockerfile.
+- Include Terraform under infra/.
+- Include GitHub Actions under .github/workflows/.
+- Do not include secrets.
+- Do not hardcode AWS credentials.
+- Terraform resources should be low-cost MVP.
+- Avoid RDS in first pass unless requested; local Postgres via Docker is acceptable.
+- Prefer ECS/Fargate only if deploy workflow is requested.
+- Never output markdown fences.
+"""
+    user = f"""
+Original user goal:
+{prompt}
+
+Plan:
+{json.dumps(plan, indent=2)}
+
+Previous feedback/errors:
+{previous_feedback}
+"""
+    return llm_json(system, user)
+
+
+def write_files(files):
+    for item in files:
+        path = ROOT / item["path"]
+        path.parent.mkdir(parents=True, exist_ok=True)
+
+        with open(path, "w") as f:
+            f.write(item["content"])
+
+        log(f"Wrote file: {item['path']}")
+
+
+def validate_environment():
+    checks = {
+        "git": shutil.which("git"),
+        "terraform": shutil.which("terraform"),
+        "docker": shutil.which("docker"),
+        "python": shutil.which("python") or shutil.which("python3"),
+    }
+
+    missing = [name for name, path in checks.items() if not path]
+
+    if missing:
+        raise RuntimeError(f"Missing tools: {', '.join(missing)}")
+
+    if not os.getenv("OPENAI_API_KEY"):
+        raise RuntimeError("OPENAI_API_KEY is missing")
+
+    try:
+        run_command("git status")
+    except Exception as e:
+        raise RuntimeError(f"Git repo check failed: {e}")
+
+    log("Environment validation passed")
+
+
+def validate_project():
+    feedback = []
+
+    if (ROOT / "infra").exists():
+        try:
+            feedback.append(run_command("terraform fmt -recursive", cwd=ROOT / "infra"))
+            feedback.append(run_command("terraform init", cwd=ROOT / "infra"))
+            feedback.append(run_command("terraform validate", cwd=ROOT / "infra"))
+            feedback.append(run_command("terraform plan", cwd=ROOT / "infra"))
+        except Exception as e:
+            feedback.append({"error": str(e)})
+
+    if (ROOT / "Dockerfile").exists():
+        try:
+            feedback.append(run_command("docker build -t ai-saas-builder-test ."))
+        except Exception as e:
+            feedback.append({"error": str(e)})
+
+    if (ROOT / "requirements.txt").exists():
+        try:
+            feedback.append(run_command("python3 -m py_compile $(find . -name '*.py' -not -path './.venv/*')"))
+        except Exception as e:
+            feedback.append({"error": str(e)})
+
+    return feedback
+
+
+def summarize_feedback(feedback):
+    system = """
+You are a senior DevOps engineer.
+
+Analyze the validation output and return ONLY valid JSON:
+
+{
+  "success": true/false,
+  "summary": "...",
+  "errors": ["..."],
+  "recommended_fix": "..."
+}
+"""
+    return llm_json(system, json.dumps(feedback, indent=2))
+
+
+def git_commit_and_push():
+    run_command("git status")
+    run_command("git add .")
+
+    commit_msg = f"AI agent update {datetime.utcnow().isoformat()}"
+
+    commit = run_command(f'git commit -m "{commit_msg}"')
+
+    if "nothing to commit" in commit["stdout"].lower() or "nothing to commit" in commit["stderr"].lower():
+        log("Nothing to commit")
+        return
+
+    run_command("git push")
+
+
+def maybe_apply_terraform():
+    if MODE != "autonomous":
+        log("Safe mode enabled: skipping terraform apply")
+        return
+
+    infra_dir = ROOT / "infra"
+
+    if not infra_dir.exists():
+        log("No infra directory found")
+        return
+
+    run_command("terraform apply -auto-approve", cwd=infra_dir, allow_apply=True)
+
+
+def run_agent():
+    validate_environment()
+
+    log(f"Agent started in mode: {MODE}")
+
+    plan = create_plan(USER_PROMPT)
+    save_json("plan.json", plan)
+
+    previous_feedback = ""
+
+    for attempt in range(1, MAX_RETRIES + 1):
+        log(f"Attempt {attempt}/{MAX_RETRIES}")
+
+        generated = generate_files(USER_PROMPT, plan, previous_feedback)
+        save_json(f"generated_attempt_{attempt}.json", generated)
+
+        write_files(generated["files"])
+
+        feedback = validate_project()
+        save_json(f"validation_attempt_{attempt}.json", feedback)
+
+        analysis = summarize_feedback(feedback)
+        save_json(f"analysis_attempt_{attempt}.json", analysis)
+
+        log(f"Validation summary: {analysis.get('summary')}")
+
+        if analysis.get("success") is True:
+            log("Validation successful")
+
+            if MODE == "autonomous":
+                maybe_apply_terraform()
+                git_commit_and_push()
+            else:
+                log("Safe mode: skipping apply and push")
+
+            return
+
+        previous_feedback = json.dumps(analysis, indent=2)
+
+        log("Validation failed. Retrying with feedback.")
+        time.sleep(2)
+
+    log("Agent stopped after max retries")
+
+
+if __name__ == "__main__":
+    run_agent()

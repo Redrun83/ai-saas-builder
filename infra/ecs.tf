@@ -12,7 +12,7 @@ resource "aws_ecs_task_definition" "backend" {
   container_definitions = jsonencode([
     {
       name         = "backend"
-      image        = aws_ecr_repository.backend.repository_url
+      image        = "474504477795.dkr.ecr.eu-central-1.amazonaws.com/compliance-backend"
       essential    = true
       portMappings = [{ containerPort = 8000 }]
       environment = [

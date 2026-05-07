@@ -1,0 +1,9 @@
+{
+  "success": false,
+  "summary": "Most commands completed successfully, including Terraform formatting, initialization, validation, planning, Docker build, Python compilation, and npm install. However, the frontend build failed because the required file 'index.js' was not found in the 'frontend/src' directory.",
+  "errors": [
+    "npm run build --prefix frontend failed with return code 1.",
+    "Error: Could not find a required file. Name: index.js. Searched in: /Users/lukasz/ai-saas-builder/frontend/src"
+  ],
+  "recommended_fix": "Ensure that 'frontend/src/index.js' exists and is correctly named. If the entry point file is missing, create it or update your build configuration to point to the correct entry file. After fixing, re-run 'npm run build --prefix frontend'."
+}

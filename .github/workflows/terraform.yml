@@ -1,0 +1,27 @@
+name: Terraform Plan
+on:
+  push:
+    paths:
+      - 'infra/**'
+  pull_request:
+    paths:
+      - 'infra/**'
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
+      - name: Terraform Init
+        run: |
+          cd infra
+          terraform init
+      - name: Terraform Validate
+        run: |
+          cd infra
+          terraform validate
+      - name: Terraform Plan
+        run: |
+          cd infra
+          terraform plan

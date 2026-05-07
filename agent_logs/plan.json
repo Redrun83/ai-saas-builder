@@ -1,0 +1,76 @@
+{
+  "goal": "Enhance the compliance SaaS MVP by implementing evidence upload and control checklist APIs in the FastAPI backend, adding a basic scoring engine, and ensuring all infrastructure and CI/CD requirements are met for local and AWS deployment.",
+  "architecture": "The architecture consists of a FastAPI backend, a simple React frontend, and a PostgreSQL database for local development via Docker Compose. AWS infrastructure is provisioned using Terraform, leveraging ECS Fargate for container orchestration, ECR for container images, S3 for evidence storage, and IAM for permissions. CI/CD is managed with GitHub Actions, building and pushing Docker images to ECR. The backend exposes APIs for evidence upload, control checklist management, and a basic scoring engine.",
+  "update_strategy": "Update existing files where possible, extending FastAPI backend code to add new endpoints and logic. Amend Terraform files to avoid duplication. Ensure Docker and CI/CD configurations are compatible with new features. Maintain simplicity and low cost for AWS resources.",
+  "steps": [
+    {
+      "id": 1,
+      "name": "Implement Evidence Upload API in FastAPI Backend",
+      "description": "Add an endpoint to the backend for evidence file uploads, saving files to a local directory (EVIDENCE_UPLOAD_DIR) in development. Ensure the endpoint accepts multipart/form-data and returns metadata about the uploaded file.",
+      "files_to_create_or_update": [
+        "backend/main.py"
+      ],
+      "commands": [],
+      "risk": "low"
+    },
+    {
+      "id": 2,
+      "name": "Implement Control Checklist API in FastAPI Backend",
+      "description": "Add endpoints to create, retrieve, and list compliance controls and checklists. Use SQLAlchemy models for persistence. Controls should have fields like id, name, description, and status.",
+      "files_to_create_or_update": [
+        "backend/main.py",
+        "backend/models.py"
+      ],
+      "commands": [],
+      "risk": "low"
+    },
+    {
+      "id": 3,
+      "name": "Add Basic Scoring Engine to Backend",
+      "description": "Implement a simple scoring engine endpoint that calculates a compliance score based on the status of controls in the checklist. Return the score as a percentage of completed controls.",
+      "files_to_create_or_update": [
+        "backend/main.py"
+      ],
+      "commands": [],
+      "risk": "low"
+    },
+    {
+      "id": 4,
+      "name": "Update Docker Compose and Dockerfile if Needed",
+      "description": "Ensure evidence upload directory is mounted and accessible in Docker Compose. Confirm backend Dockerfile exposes necessary environment variables and volumes.",
+      "files_to_create_or_update": [
+        "docker-compose.yml",
+        "backend/Dockerfile"
+      ],
+      "commands": [],
+      "risk": "low"
+    },
+    {
+      "id": 5,
+      "name": "Update Terraform for S3 Evidence Bucket Output",
+      "description": "Ensure the S3 bucket for evidence is output in Terraform for reference by the backend if needed in production. No changes required if already present.",
+      "files_to_create_or_update": [
+        "infra/outputs.tf"
+      ],
+      "commands": [],
+      "risk": "low"
+    },
+    {
+      "id": 6,
+      "name": "Update GitHub Actions for Backend/Frontend Build and Push",
+      "description": "Ensure the GitHub Actions workflow builds and pushes both backend and frontend images to ECR. Confirm secrets and repository URLs are referenced correctly.",
+      "files_to_create_or_update": [
+        ".github/workflows/deploy.yml"
+      ],
+      "commands": [],
+      "risk": "low"
+    }
+  ],
+  "safety_notes": [
+    "No destructive commands are included.",
+    "All updates are additive or amend existing files.",
+    "No sensitive variables (db_password, vpc_id, etc.) are required for Terraform.",
+    "Evidence files are stored locally in development and in S3 in production.",
+    "Ensure secrets are managed securely in GitHub Actions."
+  ]
+}
