@@ -1,6 +1,6 @@
 # NIS2 Readiness Report
 
-Generated at: 2026-05-07T12:47:38.523161 UTC
+Generated at: 2026-05-07T12:53:46.359395 UTC
 
 Overall score: 6.0/100
 Overall status: FAIL

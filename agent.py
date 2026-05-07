@@ -19,6 +19,8 @@ MAX_RETRIES = int(os.getenv("AGENT_MAX_RETRIES", "3"))
 COMMAND_TIMEOUT = int(os.getenv("AGENT_COMMAND_TIMEOUT", "300"))
 AUTO_FIX = os.getenv("AGENT_AUTO_FIX", "true").lower() == "true"
 PUSH_IMAGES = os.getenv("AGENT_PUSH_IMAGES", "false").lower() == "true"
+ECR_REGISTRY = os.getenv("ECR_REGISTRY", "474504477795.dkr.ecr.eu-central-1.amazonaws.com")
+BACKEND_ECR_REPO = os.getenv("BACKEND_ECR_REPO", ECR_REGISTRY + "/compliance-backend")
 
 ROOT = Path.cwd()
 LOG_DIR = ROOT / "agent_logs"
@@ -270,7 +272,7 @@ def is_allowed_command(command):
     return False, "Command is not allowlisted"
 
 
-def run_command(command, cwd=ROOT, allow_apply=False, allow_push=False):
+def run_command(command, cwd=ROOT, allow_apply=False, allow_push=False, allow_failure=False):
     command = command.strip()
     allowed, reason = is_allowed_command(command)
     if not allowed:
@@ -318,6 +320,8 @@ def run_command(command, cwd=ROOT, allow_apply=False, allow_push=False):
         log(output["stdout"][:3000])
     if output["stderr"]:
         log(output["stderr"][:3000])
+    if output["returncode"] != 0 and not allow_failure:
+        return output
     return output
 
 
@@ -527,6 +531,64 @@ def deduplicate_terraform_files(terraform_dir):
         _, signatures_seen = remove_duplicate_blocks_from_file(path, signatures_seen)
 
     remove_invalid_interactive_variables(terraform_dir)
+    ensure_ecs_runtime_config(terraform_dir)
+
+
+def ensure_ecs_runtime_config(terraform_dir):
+    ecs_tf = terraform_dir / "ecs.tf"
+    if not ecs_tf.exists():
+        return
+
+    text = read_text(ecs_tf)
+    changed = False
+
+    if "aws_cloudwatch_log_group" not in text:
+        text = """resource "aws_cloudwatch_log_group" "backend" {
+  name              = "/ecs/compliance-backend"
+  retention_in_days = 7
+}
+
+""" + text
+        changed = True
+
+    if "postgresql://postgres:postgres@db:5432/postgres" in text:
+        text = text.replace(
+            "postgresql://postgres:postgres@db:5432/postgres",
+            "sqlite:///./compliance_copilot.db",
+        )
+        changed = True
+
+    if "awslogs-group" not in text and "container_definitions = jsonencode" in text:
+        text = text.replace(
+    """environment = [
+        { name = "DATABASE_URL", value = "sqlite:///./compliance_copilot.db" }
+      ]""",
+    """environment = [
+        { name = "DATABASE_URL", value = "sqlite:///./compliance_copilot.db" }
+      ]
+
+      logConfiguration = {
+        logDriver = "awslogs"
+        options = {
+          awslogs-group         = aws_cloudwatch_log_group.backend.name
+          awslogs-region        = "eu-central-1"
+          awslogs-stream-prefix = "backend"
+        }
+      }""",
+)
+        changed = True
+
+    if "portMappings = [{ containerPort = 8000 }]" in text:
+        text = text.replace(
+            "portMappings = [{ containerPort = 8000 }]",
+            "portMappings = [{ containerPort = 8000, hostPort = 8000, protocol = \"tcp\" }]",
+        )
+        changed = True
+
+    if changed:
+        backup_file(ecs_tf)
+        write_text(ecs_tf, text)
+        log("Updated infra/ecs.tf runtime settings")
 
 
 def ensure_aws_region():
@@ -548,10 +610,9 @@ def ensure_backend_structure():
     dockerfile = backend / "Dockerfile"
     requirements = backend / "requirements.txt"
     main_py = backend / "main.py"
+    database_py = backend / "database.py"
 
-    if not requirements.exists():
-        write_text(requirements, "fastapi\nuvicorn[standard]\npydantic\nsqlalchemy\npython-multipart\n")
-        log("Created backend/requirements.txt")
+    ensure_backend_requirements(requirements)
 
     if dockerfile.exists():
         text = read_text(dockerfile)
@@ -563,11 +624,90 @@ def ensure_backend_structure():
         write_text(dockerfile, backend_dockerfile_content())
         log("Created backend/Dockerfile")
 
+    if database_py.exists():
+        ensure_backend_sqlite_database(database_py)
+
     if main_py.exists():
         fix_backend_imports(backend)
         ensure_backend_health_routes(main_py)
 
     remove_pycache(backend)
+
+
+def ensure_backend_requirements(requirements):
+    required = [
+        "fastapi",
+        "uvicorn[standard]",
+        "pydantic",
+        "sqlalchemy",
+        "python-multipart",
+        "email-validator",
+    ]
+
+    existing = read_text(requirements) if requirements.exists() else ""
+    lines = [line.strip() for line in existing.splitlines() if line.strip()]
+    changed = False
+
+    for item in required:
+        package_name = item.split("[")[0].split("==")[0].lower()
+        if not any(line.lower().startswith(package_name) for line in lines):
+            lines.append(item)
+            changed = True
+
+    if changed or not requirements.exists():
+        if requirements.exists():
+            backup_file(requirements)
+        write_text(requirements, "\\n".join(lines) + "\\n")
+        log("Updated backend/requirements.txt")
+
+
+def ensure_backend_sqlite_database(database_py):
+    text = read_text(database_py)
+    needs_fix = (
+        "localhost" in text
+        or "postgresql://" in text
+        or "psycopg2" in text
+        or "init_db()" in text
+    )
+
+    if not needs_fix:
+        return
+
+    backup_file(database_py)
+    write_text(database_py, """import os
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker, declarative_base
+
+DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./compliance_copilot.db")
+
+connect_args = {}
+if DATABASE_URL.startswith("sqlite"):
+    connect_args = {"check_same_thread": False}
+
+engine = create_engine(DATABASE_URL, connect_args=connect_args)
+
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine,
+)
+
+Base = declarative_base()
+
+
+def init_db():
+    import models
+    Base.metadata.create_all(bind=engine)
+
+
+def get_db():
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+""")
+    log("Rewrote backend/database.py to use SQLite fallback by default")
 
 
 def backend_dockerfile_content():
@@ -603,6 +743,12 @@ def fix_backend_imports(backend):
         "from ..scoring": "from scoring",
         "from ..checklist": "from checklist",
         "from ..evidence": "from evidence",
+        "from backend.database import SessionLocal": "from database import SessionLocal",
+        "from backend import models, schemas": "import models, schemas",
+        "from backend import models": "import models",
+        "from backend.api import regulations": "from api import regulations",
+        "from backend.api": "from api",
+        "import backend.api": "import api",
     }
 
     for py_file in backend.rglob("*.py"):
@@ -612,10 +758,13 @@ def fix_backend_imports(backend):
         new_text = text
         for old, new in patterns.items():
             new_text = new_text.replace(old, new)
+        new_text = re.sub(r"from backend\.", "from ", new_text)
+        new_text = re.sub(r"import backend\.", "import ", new_text)
+        new_text = new_text.replace("orm_mode = True", "from_attributes = True")
         if new_text != text:
             backup_file(py_file)
             write_text(py_file, new_text)
-            log("Fixed relative imports in " + str(py_file.relative_to(ROOT)))
+            log("Fixed imports/Pydantic config in " + str(py_file.relative_to(ROOT)))
 
 
 def ensure_backend_health_routes(main_py):
@@ -970,14 +1119,12 @@ def push_backend_image_if_enabled():
 
     repo_url = get_terraform_output(terraform_dir, "backend_ecr_repository_url")
     if not repo_url:
-        log("backend_ecr_repository_url output not found. Skipping image push.")
-        return
+        repo_url = BACKEND_ECR_REPO
 
     registry = repo_url.split("/")[0]
     run_command("aws ecr get-login-password --region " + AWS_REGION + " | docker login --username AWS --password-stdin " + registry)
-    run_command("docker build -t compliance-backend -f backend/Dockerfile backend")
-    run_command("docker tag compliance-backend:latest " + repo_url + ":latest")
-    run_command("docker push " + repo_url + ":latest", allow_push=True)
+    run_command("docker buildx create --use", allow_failure=True)
+    run_command("docker buildx build --platform linux/amd64 -t " + repo_url + ":latest -f backend/Dockerfile backend --push", allow_push=True)
 
 
 def git_commit_and_push():
