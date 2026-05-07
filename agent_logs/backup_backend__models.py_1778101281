@@ -1,0 +1,54 @@
+from sqlalchemy import Column, Integer, String, Table, ForeignKey
+from sqlalchemy.orm import relationship, declarative_base
+from pydantic import BaseModel
+from typing import List
+
+Base = declarative_base()
+
+# Association table for many-to-many between Checklist and Control
+checklist_controls = Table(
+    'checklist_controls', Base.metadata,
+    Column('checklist_id', Integer, ForeignKey('checklists.id')),
+    Column('control_id', Integer, ForeignKey('controls.id'))
+)
+
+class Control(Base):
+    __tablename__ = 'controls'
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, unique=True, index=True)
+    description = Column(String)
+
+class Checklist(Base):
+    __tablename__ = 'checklists'
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, unique=True, index=True)
+    controls = relationship('Control', secondary=checklist_controls, backref='checklists')
+
+class CompletedControl(Base):
+    __tablename__ = 'completed_controls'
+    id = Column(Integer, primary_key=True, index=True)
+    checklist_id = Column(Integer, ForeignKey('checklists.id'))
+    control_id = Column(Integer, ForeignKey('controls.id'))
+
+# Pydantic models
+class ControlCreate(BaseModel):
+    name: str
+    description: str
+
+class ControlOut(BaseModel):
+    id: int
+    name: str
+    description: str
+    class Config:
+        orm_mode = True
+
+class ChecklistCreate(BaseModel):
+    name: str
+    control_ids: List[int] = []
+
+class ChecklistOut(BaseModel):
+    id: int
+    name: str
+    controls: List[ControlOut] = []
+    class Config:
+        orm_mode = True

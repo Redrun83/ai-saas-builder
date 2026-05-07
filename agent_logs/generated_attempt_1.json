@@ -1,0 +1,26 @@
+{
+  "files": [
+    {
+      "path": "backend/models.py",
+      "action": "create_or_replace",
+      "content": "from sqlalchemy import Column, Integer, String, Text, Enum\nfrom sqlalchemy.ext.declarative import declarative_base\n\nBase = declarative_base()\n\nclass Control(Base):\n    __tablename__ = \"controls\"\n    id = Column(Integer, primary_key=True, index=True)\n    name = Column(String(128), nullable=False)\n    description = Column(Text, nullable=True)\n    status = Column(String(32), nullable=False, default=\"pending\")  # pending, completed, failed\n"
+    },
+    {
+      "path": "backend/main.py",
+      "action": "create_or_replace",
+      "content": "import os\nfrom fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends\nfrom fastapi.responses import JSONResponse\nfrom fastapi.middleware.cors import CORSMiddleware\nfrom sqlalchemy import create_engine, select\nfrom sqlalchemy.orm import sessionmaker, Session\nfrom typing import List, Optional\nfrom pydantic import BaseModel\nfrom .models import Base, Control\n\nDATABASE_URL = os.getenv(\"DATABASE_URL\", \"sqlite:///./test.db\")\nEVIDENCE_UPLOAD_DIR = os.getenv(\"EVIDENCE_UPLOAD_DIR\", \"./evidence\")\n\nif not os.path.exists(EVIDENCE_UPLOAD_DIR):\n    os.makedirs(EVIDENCE_UPLOAD_DIR, exist_ok=True)\n\nengine = create_engine(DATABASE_URL)\nSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)\n\n# Create tables if not exist\nBase.metadata.create_all(bind=engine)\n\napp = FastAPI()\n\n# Allow CORS for local frontend\napp.add_middleware(\n    CORSMiddleware,\n    allow_origins=[\"*\"],\n    allow_credentials=True,\n    allow_methods=[\"*\"],\n    allow_headers=[\"*\"],\n)\n\ndef get_db():\n    db = SessionLocal()\n    try:\n        yield db\n    finally:\n        db.close()\n\n# Evidence upload API\n@app.post(\"/evidence/upload\")\nasync def upload_evidence(file: UploadFile = File(...)):\n    filename = file.filename\n    file_location = os.path.join(EVIDENCE_UPLOAD_DIR, filename)\n    with open(file_location, \"wb\") as f:\n        content = await file.read()\n        f.write(content)\n    return {\n        \"filename\": filename,\n        \"content_type\": file.content_type,\n        \"size\": len(content),\n        \"path\": file_location\n    }\n\n# Pydantic models for Control\nclass ControlCreate(BaseModel):\n    name: str\n    description: Optional[str] = None\n    status: Optional[str] = \"pending\"\n\nclass ControlRead(BaseModel):\n    id: int\n    name: str\n    description: Optional[str] = None\n    status: str\n    class Config:\n        orm_mode = True\n\n# Control Checklist APIs\n@app.post(\"/controls/\", response_model=ControlRead)\ndef create_control(control: ControlCreate, db: Session = Depends(get_db)):\n    db_control = Control(\n        name=control.name,\n        description=control.description,\n        status=control.status or \"pending\"\n    )\n    db.add(db_control)\n    db.commit()\n    db.refresh(db_control)\n    return db_control\n\n@app.get(\"/controls/\", response_model=List[ControlRead])\ndef list_controls(db: Session = Depends(get_db)):\n    controls = db.query(Control).all()\n    return controls\n\n@app.get(\"/controls/{control_id}\", response_model=ControlRead)\ndef get_control(control_id: int, db: Session = Depends(get_db)):\n    control = db.query(Control).filter(Control.id == control_id).first()\n    if not control:\n        raise HTTPException(status_code=404, detail=\"Control not found\")\n    return control\n\n# Scoring engine endpoint\n@app.get(\"/score\")\ndef get_score(db: Session = Depends(get_db)):\n    controls = db.query(Control).all()\n    total = len(controls)\n    if total == 0:\n        return {\"score\": 0, \"total\": 0, \"completed\": 0}\n    completed = len([c for c in controls if c.status == \"completed\"])\n    score = int((completed / total) * 100)\n    return {\"score\": score, \"total\": total, \"completed\": completed}\n"
+    }
+  ],
+  "commands": [
+    "docker-compose up --build -d",
+    "pytest backend/tests"
+  ],
+  "notes": [
+    "Evidence upload API saves files to EVIDENCE_UPLOAD_DIR, which is mounted in docker-compose.",
+    "Control checklist API supports create, list, and get operations.",
+    "Scoring engine returns percentage of controls with status 'completed'.",
+    "No changes needed to Dockerfile or docker-compose.yml as evidence volume is already mounted.",
+    "Terraform S3 evidence bucket output is already present.",
+    "GitHub Actions workflow already builds and pushes both backend and frontend images."
+  ]
+}
