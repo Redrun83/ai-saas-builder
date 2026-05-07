@@ -538,3 +538,65 @@ def data_obligations():
 
     finally:
         db.close()
+
+
+@app.get("/data/control-mappings")
+def data_control_mappings():
+    from database import SessionLocal
+    from models import Control, ControlMapping, Obligation
+
+    db = SessionLocal()
+
+    try:
+        rows = (
+            db.query(ControlMapping, Control, Obligation)
+            .join(Control, Control.id == ControlMapping.control_id)
+            .join(Obligation, Obligation.id == ControlMapping.obligation_id)
+            .all()
+        )
+
+        return [
+            {
+                "id": mapping.id,
+                "control_id": control.id,
+                "control_title": control.title,
+                "obligation_id": obligation.id,
+                "obligation_text": obligation.obligation_text,
+                "mapping_confidence": mapping.mapping_confidence,
+                "rationale": mapping.rationale,
+            }
+            for mapping, control, obligation in rows
+        ]
+
+    finally:
+        db.close()
+
+
+@app.get("/data/evidence-requirements")
+def data_evidence_requirements():
+    from database import SessionLocal
+    from models import Control, EvidenceRequirement
+
+    db = SessionLocal()
+
+    try:
+        rows = (
+            db.query(EvidenceRequirement, Control)
+            .join(Control, Control.id == EvidenceRequirement.control_id)
+            .all()
+        )
+
+        return [
+            {
+                "id": requirement.id,
+                "control_id": control.id,
+                "control_title": control.title,
+                "evidence_type": requirement.evidence_type,
+                "description": requirement.description,
+                "required": requirement.required,
+            }
+            for requirement, control in rows
+        ]
+
+    finally:
+        db.close()

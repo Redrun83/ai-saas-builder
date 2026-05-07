@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import "./App.css";
 
-const API_BASE = "http://localhost:8000";
+const API_BASE = import.meta.env.VITE_API_BASE || "http://localhost:8000";
 
 function Badge({ status }) {
-  const className = `badge ${String(status || "").toLowerCase()}`;
-  return <span className={className}>{status || "UNKNOWN"}</span>;
+  return (
+    <span className={`badge ${String(status || "").toLowerCase()}`}>
+      {status || "UNKNOWN"}
+    </span>
+  );
 }
 
 export default function App() {
@@ -14,19 +16,33 @@ export default function App() {
   const [report, setReport] = useState("");
   const [selectedControlId, setSelectedControlId] = useState("");
   const [file, setFile] = useState(null);
-  const [uploadResult, setUploadResult] = useState(null);
   const [analysisResult, setAnalysisResult] = useState(null);
 
+  const [mappings, setMappings] = useState([]);
+  const [requirements, setRequirements] = useState([]);
+
   async function loadData() {
-    const controlsRes = await fetch(`${API_BASE}/data/controls`);
-    setControls(await controlsRes.json());
+    setControls(
+      await (await fetch(`${API_BASE}/data/controls`)).json()
+    );
 
-    const scoreRes = await fetch(`${API_BASE}/data/compliance/nis2-score`);
-    setScore(await scoreRes.json());
+    setScore(
+      await (await fetch(`${API_BASE}/data/compliance/nis2-score`)).json()
+    );
 
-    const reportRes = await fetch(`${API_BASE}/data/reports/nis2`);
-    const reportData = await reportRes.json();
+    const reportData = await (
+      await fetch(`${API_BASE}/data/reports/nis2`)
+    ).json();
+
     setReport(reportData.report_markdown || "");
+
+    setMappings(
+      await (await fetch(`${API_BASE}/data/control-mappings`)).json()
+    );
+
+    setRequirements(
+      await (await fetch(`${API_BASE}/data/evidence-requirements`)).json()
+    );
   }
 
   async function uploadEvidence(event) {
@@ -41,22 +57,27 @@ export default function App() {
     formData.append("control_id", selectedControlId);
     formData.append("file", file);
 
-    const res = await fetch(`${API_BASE}/data/evidence/upload`, {
-      method: "POST",
-      body: formData,
-    });
-
-    const data = await res.json();
-    setUploadResult(data);
-
-    if (data.ok && data.evidence_id) {
-      const analyzeRes = await fetch(`${API_BASE}/data/evidence/${data.evidence_id}/analyze`, {
+    const uploadData = await (
+      await fetch(`${API_BASE}/data/evidence/upload`, {
         method: "POST",
-      });
+        body: formData,
+      })
+    ).json();
 
-      const analyzeData = await analyzeRes.json();
+    if (uploadData.ok && uploadData.evidence_id) {
+      const analyzeData = await (
+        await fetch(
+          `${API_BASE}/data/evidence/${uploadData.evidence_id}/analyze`,
+          {
+            method: "POST",
+          }
+        )
+      ).json();
+
       setAnalysisResult(analyzeData);
       await loadData();
+    } else {
+      setAnalysisResult(uploadData);
     }
   }
 
@@ -69,15 +90,22 @@ export default function App() {
       <header className="hero">
         <div>
           <p className="eyebrow">Micro-RegTech SaaS</p>
+
           <h1>Compliance Copilot for SMEs</h1>
+
           <p className="subtitle">
-            Continuous NIS2 readiness scoring, evidence validation, and audit-ready reporting.
+            Continuous NIS2 readiness scoring, evidence validation,
+            and audit-ready reporting.
           </p>
         </div>
 
         <div className="score-card">
           <span>NIS2 Readiness</span>
-          <strong>{score ? score.overall_score : "-"}%</strong>
+
+          <strong>
+            {score ? score.overall_score : "-"}%
+          </strong>
+
           <Badge status={score?.status} />
         </div>
       </header>
@@ -85,64 +113,66 @@ export default function App() {
       <section className="grid">
         <div className="card">
           <h2>Upload Evidence</h2>
-          <p>Attach policy documents, screenshots, exports, or reports to a NIS2 control.</p>
 
           <form onSubmit={uploadEvidence} className="upload-form">
-            <select value={selectedControlId} onChange={(event) => setSelectedControlId(event.target.value)}>
+            <select
+              value={selectedControlId}
+              onChange={(e) => setSelectedControlId(e.target.value)}
+            >
               <option value="">Select control</option>
-              {controls.map((control) => (
-                <option key={control.id} value={control.id}>
-                  {control.id} - {control.title}
+
+              {controls.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.id} - {c.title}
                 </option>
               ))}
             </select>
 
-            <input type="file" onChange={(event) => setFile(event.target.files[0])} />
+            <input
+              type="file"
+              onChange={(e) => setFile(e.target.files[0])}
+            />
 
-            <button type="submit">Upload and Analyze</button>
+            <button type="submit">
+              Upload and Analyze
+            </button>
           </form>
 
           {analysisResult && (
-            <div className="result">
-              <h3>Latest Analysis</h3>
-              <p><strong>Score:</strong> {analysisResult.validation_score}/100</p>
-              <p><strong>Confidence:</strong> {analysisResult.confidence_score}</p>
-              <p><strong>Missing:</strong> {analysisResult.missing_requirements}</p>
-              <p><strong>Recommendation:</strong> {analysisResult.remediation_recommendation}</p>
-            </div>
-          )}
-
-          {uploadResult && !uploadResult.ok && (
-            <pre className="debug">{JSON.stringify(uploadResult, null, 2)}</pre>
+            <pre className="debug">
+              {JSON.stringify(analysisResult, null, 2)}
+            </pre>
           )}
         </div>
 
         <div className="card">
           <h2>Control Status</h2>
 
-          {score?.controls?.length ? (
-            <div className="control-list">
-              {score.controls.map((control) => (
-                <div className="control-row" key={control.control_id}>
-                  <div>
-                    <strong>{control.title}</strong>
-                    <span>{control.evidence_count} evidence item(s)</span>
-                  </div>
-                  <div>
-                    <strong>{control.score}/100</strong>
-                    <Badge status={control.status} />
-                  </div>
+          <div className="control-list">
+            {score?.controls?.map((c) => (
+              <div className="control-row" key={c.control_id}>
+                <div>
+                  <strong>{c.title}</strong>
+
+                  <span>
+                    {c.evidence_count} evidence item(s)
+                  </span>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p>No score data yet.</p>
-          )}
+
+                <div>
+                  <strong>{c.score}/100</strong>
+
+                  <Badge status={c.status} />
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       <section className="card">
         <h2>NIS2 Controls</h2>
+
         <table>
           <thead>
             <tr>
@@ -152,13 +182,62 @@ export default function App() {
               <th>Automation</th>
             </tr>
           </thead>
+
           <tbody>
-            {controls.map((control) => (
-              <tr key={control.id}>
-                <td>{control.id}</td>
-                <td>{control.title}</td>
-                <td>{control.regulation}</td>
-                <td>{control.automation_level}</td>
+            {controls.map((c) => (
+              <tr key={c.id}>
+                <td>{c.id}</td>
+                <td>{c.title}</td>
+                <td>{c.regulation}</td>
+                <td>{c.automation_level}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="card">
+        <h2>EU Obligation Mapping</h2>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Control</th>
+              <th>Obligation</th>
+              <th>Confidence</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {mappings.map((item) => (
+              <tr key={item.id}>
+                <td>{item.control_title}</td>
+                <td>{item.obligation_text}</td>
+                <td>{item.mapping_confidence}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+
+      <section className="card">
+        <h2>Evidence Requirements</h2>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Control</th>
+              <th>Evidence Type</th>
+              <th>Required</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {requirements.map((item) => (
+              <tr key={item.id}>
+                <td>{item.control_title}</td>
+                <td>{item.evidence_type}</td>
+                <td>{item.required}</td>
               </tr>
             ))}
           </tbody>
@@ -167,7 +246,10 @@ export default function App() {
 
       <section className="card">
         <h2>Audit Report</h2>
-        <pre className="report">{report}</pre>
+
+        <pre className="report">
+          {report}
+        </pre>
       </section>
     </main>
   );
