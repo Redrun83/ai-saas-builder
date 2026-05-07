@@ -345,3 +345,196 @@ def data_nis2_report():
 
     finally:
         db.close()
+
+# AGENT_MANAGED_COMPLIANCE_ENDPOINTS
+from fastapi import File, Form, UploadFile
+
+
+@app.get("/")
+def root():
+    return {"status": "ok", "service": "compliance-backend"}
+
+
+@app.get("/health")
+def health():
+    return {"status": "healthy"}
+
+
+@app.get("/data/regulations")
+def data_regulations():
+    from database import SessionLocal
+    from models import Regulation
+    db = SessionLocal()
+    try:
+        return [{"id": r.id, "code": r.code, "title": r.title, "description": r.description, "source_url": r.source_url} for r in db.query(Regulation).all()]
+    finally:
+        db.close()
+
+
+@app.get("/data/controls")
+def data_controls():
+    from database import SessionLocal
+    from models import Control
+    db = SessionLocal()
+    try:
+        return [{"id": c.id, "regulation": c.regulation, "title": c.title, "description": c.description, "evidence_types": c.evidence_types, "scoring_rules": c.scoring_rules, "automation_level": c.automation_level, "weight": c.weight} for c in db.query(Control).all()]
+    finally:
+        db.close()
+
+
+@app.post("/data/evidence/upload")
+async def data_upload_evidence(control_id: int = Form(...), file: UploadFile = File(...)):
+    from pathlib import Path
+    from database import SessionLocal
+    from models import Control, Evidence
+    db = SessionLocal()
+    try:
+        control = db.query(Control).filter(Control.id == control_id).first()
+        if not control:
+            return {"ok": False, "error": "Control not found", "control_id": control_id, "available_controls": [{"id": c.id, "title": c.title} for c in db.query(Control).limit(20).all()]}
+        upload_dir = Path(__file__).resolve().parent / "uploaded_files"
+        upload_dir.mkdir(exist_ok=True)
+        file_path = upload_dir / file.filename
+        file_path.write_bytes(await file.read())
+        evidence = Evidence(control_id=control_id, organization_id=1, filename=file.filename, evidence_type="document", content_summary=f"Uploaded evidence file for control: {control.title}", validation_score=0.0)
+        db.add(evidence)
+        db.commit()
+        db.refresh(evidence)
+        return {"ok": True, "evidence_id": evidence.id, "control_id": control_id, "control_title": control.title, "filename": file.filename, "stored_path": str(file_path)}
+    finally:
+        db.close()
+
+
+@app.post("/data/evidence/{evidence_id}/analyze")
+def analyze_evidence(evidence_id: int):
+    from pathlib import Path
+    from database import SessionLocal
+    from models import Control, Evidence
+    from services.evidence_validator import validate_evidence_against_control
+    db = SessionLocal()
+    try:
+        evidence = db.query(Evidence).filter(Evidence.id == evidence_id).first()
+        if not evidence:
+            return {"ok": False, "error": "Evidence not found", "evidence_id": evidence_id}
+        control = db.query(Control).filter(Control.id == evidence.control_id).first()
+        if not control:
+            return {"ok": False, "error": "Linked control not found", "control_id": evidence.control_id}
+        file_path = Path(__file__).resolve().parent / "uploaded_files" / evidence.filename
+        result = validate_evidence_against_control(str(file_path), control.title, control.description)
+        evidence.validation_score = result["validation_score"]
+        evidence.confidence_score = result["confidence_score"]
+        evidence.missing_requirements = result["missing_requirements"]
+        evidence.remediation_recommendation = result["remediation_recommendation"]
+        evidence.analysis_status = result["analysis_status"]
+        db.commit()
+        db.refresh(evidence)
+        return {"ok": True, "evidence_id": evidence.id, "control_id": control.id, "control_title": control.title, "validation_score": evidence.validation_score, "confidence_score": evidence.confidence_score, "missing_requirements": evidence.missing_requirements, "remediation_recommendation": evidence.remediation_recommendation, "analysis_status": evidence.analysis_status}
+    finally:
+        db.close()
+
+
+@app.get("/data/compliance/nis2-score")
+def data_nis2_score():
+    from database import SessionLocal
+    from models import ComplianceScore, Control, Evidence
+    from services.scoring_engine import calculate_nis2_score
+    db = SessionLocal()
+    try:
+        controls = db.query(Control).filter(Control.regulation == "NIS2").all()
+        evidence = db.query(Evidence).all()
+        evidence_by_control = {}
+        for item in evidence:
+            evidence_by_control.setdefault(item.control_id, []).append(item)
+        result = calculate_nis2_score(controls, evidence_by_control)
+        db.add(ComplianceScore(organization_id=1, regulation="NIS2", score=result["overall_score"], confidence=0.65))
+        db.commit()
+        return result
+    finally:
+        db.close()
+
+
+@app.get("/data/reports/nis2")
+def data_nis2_report():
+    from pathlib import Path
+    from database import SessionLocal
+    from models import Control, Evidence
+    from services.reporting_engine import generate_nis2_report
+    from services.scoring_engine import calculate_nis2_score
+    db = SessionLocal()
+    try:
+        controls = db.query(Control).filter(Control.regulation == "NIS2").all()
+        evidence = db.query(Evidence).all()
+        evidence_by_control = {}
+        for item in evidence:
+            evidence_by_control.setdefault(item.control_id, []).append(item)
+        score_result = calculate_nis2_score(controls, evidence_by_control)
+        report = generate_nis2_report(controls, evidence_by_control, score_result)
+        reports_dir = Path(__file__).resolve().parent / "reports"
+        reports_dir.mkdir(exist_ok=True)
+        report_path = reports_dir / "nis2_readiness_report.md"
+        report_path.write_text(report)
+        return {"ok": True, "report_path": str(report_path), "report_markdown": report}
+    finally:
+        db.close()
+
+
+
+@app.get("/data/legal-articles")
+def data_legal_articles():
+    from database import SessionLocal
+    from models import LegalArticle, Regulation
+
+    db = SessionLocal()
+
+    try:
+        rows = (
+            db.query(LegalArticle, Regulation)
+            .join(Regulation, Regulation.id == LegalArticle.regulation_id)
+            .all()
+        )
+
+        return [
+            {
+                "id": article.id,
+                "regulation": regulation.code,
+                "article_number": article.article_number,
+                "title": article.title,
+                "text": article.text,
+            }
+            for article, regulation in rows
+        ]
+
+    finally:
+        db.close()
+
+
+@app.get("/data/obligations")
+def data_obligations():
+    from database import SessionLocal
+    from models import LegalArticle, Obligation, Regulation
+
+    db = SessionLocal()
+
+    try:
+        rows = (
+            db.query(Obligation, LegalArticle, Regulation)
+            .join(LegalArticle, LegalArticle.id == Obligation.article_id)
+            .join(Regulation, Regulation.id == LegalArticle.regulation_id)
+            .all()
+        )
+
+        return [
+            {
+                "id": obligation.id,
+                "regulation": regulation.code,
+                "article_number": article.article_number,
+                "article_title": article.title,
+                "obligation_text": obligation.obligation_text,
+                "obligation_type": obligation.obligation_type,
+                "severity": obligation.severity,
+            }
+            for obligation, article, regulation in rows
+        ]
+
+    finally:
+        db.close()
