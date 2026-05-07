@@ -1,6 +1,6 @@
 # NIS2 Readiness Report
 
-Generated at: 2026-05-07T12:35:29.022602 UTC
+Generated at: 2026-05-07T12:47:38.523161 UTC
 
 Overall score: 6.0/100
 Overall status: FAIL
@@ -12,8 +12,11 @@ Overall status: FAIL
 - Score: 60.0/100
 - Status: WARNING
 - Confidence: 0.65
-- Evidence count: 1
+- Evidence count: 2
 - Evidence:
+  - test-evidence.txt | score=60.0 | status=completed
+    - Missing: multi-factor, 2fa
+    - Recommendation: Evidence is partially aligned. Add missing details and make responsibilities explicit.
   - test-evidence.txt | score=60.0 | status=completed
     - Missing: multi-factor, 2fa
     - Recommendation: Evidence is partially aligned. Add missing details and make responsibilities explicit.
