@@ -27,29 +27,135 @@ LOG_DIR.mkdir(exist_ok=True)
 client = OpenAI(api_key=OPENAI_API_KEY)
 
 USER_PROMPT = """
-Build or update the MVP for my compliance SaaS.
+Build a production-ready AI-powered Micro-RegTech SaaS called Compliance Copilot for SMEs focused initially on NIS2 Directive compliance for small and medium EU companies.
 
-Requirements:
-- FastAPI backend
-- simple React frontend
-- PostgreSQL-compatible database for local development through Docker Compose
-- Dockerfile
-- Terraform for simple low-cost AWS infrastructure
-- GitHub Actions deployment pipeline
-- evidence upload API
-- control checklist API
-- basic scoring engine
+Product objective:
+- Continuously translate NIS2 requirements into structured technical and organizational controls.
+- Collect evidence through questionnaires, document uploads, and infrastructure integrations.
+- Verify compliance using LLM-based analysis plus automated system signals.
+- Calculate real-time compliance scores.
+- Provide actionable remediation guidance.
 
-Important constraints:
-- Update existing files when they already exist.
-- Do not create duplicate artifacts.
-- Do not create duplicate provider blocks in Terraform.
-- Avoid RDS, Aurora, NAT Gateways, custom VPCs, and advanced networking for MVP.
-- Use default VPC and default subnets if ECS is generated.
-- Do not require manual Terraform variables such as security_group_id, subnet_id, vpc_id, or db_password.
-- Do not use Unicode tree characters.
-- Use only plain ASCII characters in generated files when possible.
-- Preserve existing working infrastructure unless explicitly required.
+Core platform requirements:
+- Multi-tenant architecture.
+- Authentication.
+- Organization management.
+- PostgreSQL or Supabase database support.
+- S3-compatible document storage.
+- FastAPI backend.
+- Next.js or React frontend dashboard.
+- Control engine.
+- Evidence engine.
+- Scoring engine.
+- Audit trail logging.
+- Role-based access.
+- API-first architecture.
+- Low-cost cloud-native design.
+
+Integrations to design and stub for MVP:
+- Google Workspace.
+- Microsoft 365.
+- GitHub.
+- AWS.
+- Azure.
+
+AI and automation requirements:
+- AI document parsing.
+- Policy validation.
+- Automated security checks.
+- Compliance monitoring workflows.
+- Missing requirement detection.
+- Confidence scoring.
+- AI-generated remediation recommendations.
+
+EU regulation source integration requirements:
+- Treat official EU sources as the regulatory source of truth.
+- The LLM must not be the legal source of truth.
+- The LLM should only parse, summarize, map, and verify official regulatory text.
+- Design a regulatory ingestion pipeline for future integration with official EU sources such as EUR-Lex, EU Publications Office CELLAR, and data.europa.eu.
+- For MVP, start with a curated NIS2 control seed file instead of full automatic legal ingestion.
+- Later, support fetching regulation metadata, regulation text, articles, recitals, and amendments from official EU sources.
+- Normalize regulation content into structured obligations and controls.
+- Store raw legal source references and normalized control mappings in the database.
+- Track regulation version, CELEX identifier if available, source URL, article number, effective date, and last checked timestamp.
+
+Regulatory ingestion architecture to implement or stub:
+- backend/services/regulation_sources.py for official source connectors.
+- backend/services/regulation_parser.py for article and obligation extraction.
+- backend/services/control_mapper.py for mapping obligations to technical and organizational controls.
+- backend/data/nis2_controls_seed.json for curated MVP controls.
+- backend/api/regulations.py for regulation and control access endpoints.
+
+Regulatory data model to support:
+- regulations.
+- regulation_versions.
+- legal_articles.
+- obligations.
+- controls.
+- control_mappings.
+- evidence_requirements.
+
+Regulatory ingestion flow:
+- Fetch or load official regulation source.
+- Store raw source metadata.
+- Split regulation into articles and recitals.
+- Extract obligations.
+- Map obligations to controls.
+- Define evidence requirements.
+- Apply scoring rules.
+- Use LLM only for extraction, mapping, and verification.
+- Preserve traceability from every control back to source regulation and article.
+
+Minimum NIS2 controls for MVP:
+- MFA enforcement.
+- Access management.
+- Vulnerability scanning.
+- Backup and recovery.
+- Logging and monitoring.
+- Incident response procedures.
+- Employee cybersecurity awareness.
+- Asset inventory management.
+- Privileged access control.
+- Business continuity planning.
+
+For each control support:
+- Structured questionnaires.
+- Uploaded evidence validation.
+- Automated signals from integrations.
+- Weighted scoring logic.
+- Missing requirement detection.
+- Confidence scoring.
+- AI-generated remediation recommendations.
+
+User journey:
+- A company can onboard.
+- A company can create an organization.
+- A user can connect mock systems.
+- A user can upload policies and evidence.
+- The system analyzes evidence.
+- The system detects compliance gaps.
+- The system generates a NIS2 readiness score from 0 to 100.
+- The system tracks remediation progress.
+- The system produces audit-ready reports.
+
+Future expansion:
+- Design the system so it can later support GDPR, AI Act, DORA, and CSRD.
+
+Important execution constraints:
+- Use the existing repository and existing AWS infrastructure.
+- Do not recreate ECR, ECS, S3, IAM, VPC, or security groups.
+- Do not rename existing Terraform resources.
+- Do not create duplicate Terraform resources, data sources, variables, outputs, or provider blocks.
+- Do not create RDS, Aurora, NAT Gateway, EKS, OpenSearch, or expensive managed services for MVP.
+- Prefer application changes over infrastructure changes.
+- Backend stays in backend/.
+- Frontend stays in frontend/.
+- Infrastructure stays in infra/.
+- Use local PostgreSQL, SQLite, or mock storage for MVP if a managed database is not already configured.
+- Do not require manual Terraform variables.
+- Do not hardcode secrets.
+- Produce real executable code, not pseudocode.
+- Safe mode must validate everything before any autonomous changes are allowed.
 """
 
 ALLOWED_COMMAND_PREFIXES = [
