@@ -307,3 +307,41 @@ def data_nis2_score():
 
     finally:
         db.close()
+
+
+@app.get("/data/reports/nis2")
+def data_nis2_report():
+    from pathlib import Path
+    from database import SessionLocal
+    from models import Control, Evidence
+    from services.scoring_engine import calculate_nis2_score
+    from services.reporting_engine import generate_nis2_report
+
+    db = SessionLocal()
+
+    try:
+        controls = db.query(Control).filter(Control.regulation == "NIS2").all()
+        evidence = db.query(Evidence).all()
+
+        evidence_by_control = {}
+
+        for item in evidence:
+            evidence_by_control.setdefault(item.control_id, []).append(item)
+
+        score_result = calculate_nis2_score(controls, evidence_by_control)
+        report = generate_nis2_report(controls, evidence_by_control, score_result)
+
+        reports_dir = Path(__file__).resolve().parent / "reports"
+        reports_dir.mkdir(exist_ok=True)
+
+        report_path = reports_dir / "nis2_readiness_report.md"
+        report_path.write_text(report)
+
+        return {
+            "ok": True,
+            "report_path": str(report_path),
+            "report_markdown": report,
+        }
+
+    finally:
+        db.close()
