@@ -1,6 +1,12 @@
 import { useEffect, useState } from "react";
+import "./App.css";
 
 const API_BASE = "http://localhost:8000";
+
+function Badge({ status }) {
+  const className = `badge ${String(status || "").toLowerCase()}`;
+  return <span className={className}>{status || "UNKNOWN"}</span>;
+}
 
 export default function App() {
   const [controls, setControls] = useState([]);
@@ -59,32 +65,30 @@ export default function App() {
   }, []);
 
   return (
-    <main style={{ padding: 32, fontFamily: "Arial, sans-serif" }}>
-      <h1>Compliance Copilot for SMEs</h1>
-      <p>NIS2 readiness dashboard</p>
+    <main className="app">
+      <header className="hero">
+        <div>
+          <p className="eyebrow">Micro-RegTech SaaS</p>
+          <h1>Compliance Copilot for SMEs</h1>
+          <p className="subtitle">
+            Continuous NIS2 readiness scoring, evidence validation, and audit-ready reporting.
+          </p>
+        </div>
 
-      <section style={{ marginTop: 24, padding: 24, border: "1px solid #ddd", borderRadius: 12 }}>
-        <h2>NIS2 Readiness Score</h2>
-        {score ? (
-          <>
-            <div style={{ fontSize: 48, fontWeight: "bold" }}>{score.overall_score}/100</div>
-            <div>Status: {score.status}</div>
-          </>
-        ) : (
-          <p>Loading score...</p>
-        )}
-      </section>
+        <div className="score-card">
+          <span>NIS2 Readiness</span>
+          <strong>{score ? score.overall_score : "-"}%</strong>
+          <Badge status={score?.status} />
+        </div>
+      </header>
 
-      <section style={{ marginTop: 24, padding: 24, border: "1px solid #ddd", borderRadius: 12 }}>
-        <h2>Upload Evidence</h2>
+      <section className="grid">
+        <div className="card">
+          <h2>Upload Evidence</h2>
+          <p>Attach policy documents, screenshots, exports, or reports to a NIS2 control.</p>
 
-        <form onSubmit={uploadEvidence}>
-          <div style={{ marginBottom: 12 }}>
-            <label>Control: </label>
-            <select
-              value={selectedControlId}
-              onChange={(event) => setSelectedControlId(event.target.value)}
-            >
+          <form onSubmit={uploadEvidence} className="upload-form">
+            <select value={selectedControlId} onChange={(event) => setSelectedControlId(event.target.value)}>
               <option value="">Select control</option>
               {controls.map((control) => (
                 <option key={control.id} value={control.id}>
@@ -92,31 +96,54 @@ export default function App() {
                 </option>
               ))}
             </select>
-          </div>
 
-          <div style={{ marginBottom: 12 }}>
             <input type="file" onChange={(event) => setFile(event.target.files[0])} />
-          </div>
 
-          <button type="submit">Upload and Analyze</button>
-        </form>
+            <button type="submit">Upload and Analyze</button>
+          </form>
 
-        {uploadResult && (
-          <pre style={{ background: "#f6f6f6", padding: 12, marginTop: 16 }}>
-            {JSON.stringify(uploadResult, null, 2)}
-          </pre>
-        )}
+          {analysisResult && (
+            <div className="result">
+              <h3>Latest Analysis</h3>
+              <p><strong>Score:</strong> {analysisResult.validation_score}/100</p>
+              <p><strong>Confidence:</strong> {analysisResult.confidence_score}</p>
+              <p><strong>Missing:</strong> {analysisResult.missing_requirements}</p>
+              <p><strong>Recommendation:</strong> {analysisResult.remediation_recommendation}</p>
+            </div>
+          )}
 
-        {analysisResult && (
-          <pre style={{ background: "#eef6ee", padding: 12, marginTop: 16 }}>
-            {JSON.stringify(analysisResult, null, 2)}
-          </pre>
-        )}
+          {uploadResult && !uploadResult.ok && (
+            <pre className="debug">{JSON.stringify(uploadResult, null, 2)}</pre>
+          )}
+        </div>
+
+        <div className="card">
+          <h2>Control Status</h2>
+
+          {score?.controls?.length ? (
+            <div className="control-list">
+              {score.controls.map((control) => (
+                <div className="control-row" key={control.control_id}>
+                  <div>
+                    <strong>{control.title}</strong>
+                    <span>{control.evidence_count} evidence item(s)</span>
+                  </div>
+                  <div>
+                    <strong>{control.score}/100</strong>
+                    <Badge status={control.status} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p>No score data yet.</p>
+          )}
+        </div>
       </section>
 
-      <section style={{ marginTop: 24 }}>
-        <h2>Controls</h2>
-        <table border="1" cellPadding="8" style={{ borderCollapse: "collapse", width: "100%" }}>
+      <section className="card">
+        <h2>NIS2 Controls</h2>
+        <table>
           <thead>
             <tr>
               <th>ID</th>
@@ -138,11 +165,9 @@ export default function App() {
         </table>
       </section>
 
-      <section style={{ marginTop: 24 }}>
+      <section className="card">
         <h2>Audit Report</h2>
-        <pre style={{ whiteSpace: "pre-wrap", background: "#f6f6f6", padding: 16, borderRadius: 12 }}>
-          {report}
-        </pre>
+        <pre className="report">{report}</pre>
       </section>
     </main>
   );
