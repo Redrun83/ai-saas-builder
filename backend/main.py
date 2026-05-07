@@ -164,3 +164,58 @@ def data_controls():
         ]
     finally:
         db.close()
+
+
+@app.post("/data/evidence/upload")
+async def data_upload_evidence(control_id: int = Form(...), file: UploadFile = File(...)):
+    from pathlib import Path
+    from database import SessionLocal
+    from models import Control, Evidence
+
+    db = SessionLocal()
+
+    try:
+        control = db.query(Control).filter(Control.id == control_id).first()
+
+        if not control:
+            return {
+                "ok": False,
+                "error": "Control not found",
+                "control_id": control_id,
+                "available_controls": [
+                    {"id": c.id, "title": c.title}
+                    for c in db.query(Control).limit(20).all()
+                ],
+            }
+
+        upload_dir = Path(__file__).resolve().parent / "uploaded_files"
+        upload_dir.mkdir(exist_ok=True)
+
+        file_path = upload_dir / file.filename
+        content = await file.read()
+        file_path.write_bytes(content)
+
+        evidence = Evidence(
+            control_id=control_id,
+            organization_id=1,
+            filename=file.filename,
+            evidence_type="document",
+            content_summary=f"Uploaded evidence file for control: {control.title}",
+            validation_score=0.0,
+        )
+
+        db.add(evidence)
+        db.commit()
+        db.refresh(evidence)
+
+        return {
+            "ok": True,
+            "evidence_id": evidence.id,
+            "control_id": control_id,
+            "control_title": control.title,
+            "filename": file.filename,
+            "stored_path": str(file_path),
+        }
+
+    finally:
+        db.close()
