@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, UploadFile, File, HTTPException
 from sqlalchemy.orm import Session
-from backend.database import SessionLocal
-from backend import models, schemas
+from database import SessionLocal
+import models, schemas
 import shutil
 import os
 

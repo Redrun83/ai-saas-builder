@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
-from backend.database import SessionLocal
-from backend import models, schemas
+from database import SessionLocal
+import models, schemas
 
 router = APIRouter()
 

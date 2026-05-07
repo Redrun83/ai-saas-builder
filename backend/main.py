@@ -7,6 +7,8 @@ from sqlalchemy.orm import sessionmaker, Session
 from typing import List, Optional
 from models import Base, Control, Evidence
 from schemas import ControlCreate, ControlRead, EvidenceOut, EvidenceCreate
+from database import init_db
+init_db()
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./test.db")
 EVIDENCE_UPLOAD_DIR = os.getenv("EVIDENCE_UPLOAD_DIR", "./evidence")
@@ -111,3 +113,7 @@ def root():
 @app.get("/health")
 def health():
     return {"status": "healthy"}
+
+# Register regulatory API
+from api import regulations
+app.include_router(regulations.router)

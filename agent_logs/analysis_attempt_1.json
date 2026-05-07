@@ -1,6 +1,0 @@
-{
-  "success": true,
-  "summary": "All commands executed successfully. Terraform formatting, initialization, validation, and planning completed with no errors or required changes. Docker image for the backend was built without issues. Python source files compiled successfully. Frontend dependencies installed, though some vulnerabilities were reported, and the frontend build completed successfully.",
-  "errors": [],
-  "recommended_fix": "No critical errors detected. However, the frontend has 26 vulnerabilities (9 low, 3 moderate, 14 high). It is recommended to run 'npm audit fix' and review the results. For a more thorough update, consider running 'npm audit fix --force', but review breaking changes before applying."
-}

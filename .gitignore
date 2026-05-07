@@ -1,3 +1,26 @@
-infra/.terraform/providers
-infra/old_tf_backup/.terraform/providers
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Agent logs
+agent_logs/
+
+# Terraform
+infra/.terraform/
+infra/terraform.tfstate
+infra/terraform.tfstate.*
+infra/*.tfplan
+
+# macOS
+.DS_Store
+
+# IDE
+.vscode/
+.idea/
+
+# Environment
 .env
+
+# Other
+infra/old_tf_backup/.terraform/providers
