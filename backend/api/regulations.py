@@ -1,94 +1,100 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from database import SessionLocal
+from database import get_db
 from models import Regulation, RegulationVersion, LegalArticle, Obligation, Control, ControlMapping, EvidenceRequirement
-from typing import List
+from typing import List, Optional
+from pydantic import BaseModel
+import datetime
 
 router = APIRouter(prefix="/regulations", tags=["regulations"])
 
-def get_db():
-    db = SessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+# Pydantic schemas for regulatory API
+class RegulationOut(BaseModel):
+    id: int
+    celex_id: Optional[str]
+    title: str
+    description: Optional[str]
+    source_url: Optional[str]
+    effective_date: Optional[datetime.datetime]
+    last_checked: Optional[datetime.datetime]
+    class Config:
+        from_attributes = True
 
-@router.get("/", response_model=List[dict])
+class RegulationVersionOut(BaseModel):
+    id: int
+    regulation_id: int
+    version: str
+    published_at: Optional[datetime.datetime]
+    class Config:
+        from_attributes = True
+
+class LegalArticleOut(BaseModel):
+    id: int
+    regulation_id: int
+    article_number: str
+    title: Optional[str]
+    text: str
+    class Config:
+        from_attributes = True
+
+class ObligationOut(BaseModel):
+    id: int
+    article_id: int
+    text: str
+    normalized_text: Optional[str]
+    class Config:
+        from_attributes = True
+
+class ControlMappingOut(BaseModel):
+    id: int
+    obligation_id: int
+    control_id: int
+    mapping_confidence: Optional[int]
+    mapping_method: Optional[str]
+    class Config:
+        from_attributes = True
+
+class EvidenceRequirementOut(BaseModel):
+    id: int
+    control_mapping_id: int
+    requirement_type: str
+    description: Optional[str]
+    weight: Optional[int]
+    class Config:
+        from_attributes = True
+
+# API endpoints
+@router.get("/", response_model=List[RegulationOut])
 def list_regulations(db: Session = Depends(get_db)):
-    regs = db.query(Regulation).all()
-    return [
-        {
-            "id": r.id,
-            "celex_id": r.celex_id,
-            "title": r.title,
-            "description": r.description,
-            "source_url": r.source_url,
-            "effective_date": r.effective_date,
-            "last_checked": r.last_checked
-        } for r in regs
-    ]
+    return db.query(Regulation).all()
 
-@router.get("/{regulation_id}/articles", response_model=List[dict])
+@router.get("/{regulation_id}", response_model=RegulationOut)
+def get_regulation(regulation_id: int, db: Session = Depends(get_db)):
+    reg = db.query(Regulation).filter_by(id=regulation_id).first()
+    if not reg:
+        raise HTTPException(status_code=404, detail="Regulation not found")
+    return reg
+
+@router.get("/{regulation_id}/versions", response_model=List[RegulationVersionOut])
+def list_versions(regulation_id: int, db: Session = Depends(get_db)):
+    return db.query(RegulationVersion).filter_by(regulation_id=regulation_id).all()
+
+@router.get("/{regulation_id}/articles", response_model=List[LegalArticleOut])
 def list_articles(regulation_id: int, db: Session = Depends(get_db)):
-    arts = db.query(LegalArticle).filter_by(regulation_id=regulation_id).all()
-    return [
-        {
-            "id": a.id,
-            "article_number": a.article_number,
-            "title": a.title,
-            "text": a.text
-        } for a in arts
-    ]
+    return db.query(LegalArticle).filter_by(regulation_id=regulation_id).all()
 
-@router.get("/{regulation_id}/obligations", response_model=List[dict])
-def list_obligations(regulation_id: int, db: Session = Depends(get_db)):
-    arts = db.query(LegalArticle).filter_by(regulation_id=regulation_id).all()
-    obligations = []
-    for a in arts:
-        for o in a.obligations:
-            obligations.append({
-                "id": o.id,
-                "article_id": o.article_id,
-                "text": o.text,
-                "normalized_text": o.normalized_text
-            })
-    return obligations
+@router.get("/articles/{article_id}/obligations", response_model=List[ObligationOut])
+def list_obligations(article_id: int, db: Session = Depends(get_db)):
+    return db.query(Obligation).filter_by(article_id=article_id).all()
 
-@router.get("/controls", response_model=List[dict])
-def list_controls(db: Session = Depends(get_db)):
-    controls = db.query(Control).all()
-    return [
-        {
-            "id": c.id,
-            "name": c.name,
-            "description": c.description,
-            "status": c.status
-        } for c in controls
-    ]
-
-@router.get("/control-mappings", response_model=List[dict])
+@router.get("/controls", response_model=List[ControlMappingOut])
 def list_control_mappings(db: Session = Depends(get_db)):
-    mappings = db.query(ControlMapping).all()
-    result = []
-    for m in mappings:
-        result.append({
-            "id": m.id,
-            "obligation_id": m.obligation_id,
-            "control_id": m.control_id,
-            "mapping_confidence": m.mapping_confidence,
-            "mapping_method": m.mapping_method
-        })
-    return result
+    return db.query(ControlMapping).all()
 
-@router.get("/evidence-requirements", response_model=List[dict])
-def list_evidence_requirements(db: Session = Depends(get_db)):
-    ers = db.query(EvidenceRequirement).all()
-    return [
-        {
-            "id": er.id,
-            "control_mapping_id": er.control_mapping_id,
-            "requirement_type": er.requirement_type,
-            "description": er.description,
-            "weight": er.weight
-        } for er in ers
-    ]
+@router.get("/controls/{control_id}/mappings", response_model=List[ControlMappingOut])
+def get_control_mappings(control_id: int, db: Session = Depends(get_db)):
+    return db.query(ControlMapping).filter_by(control_id=control_id).all()
+
+@router.get("/mappings/{mapping_id}/evidence_requirements", response_model=List[EvidenceRequirementOut])
+def get_evidence_requirements(mapping_id: int, db: Session = Depends(get_db)):
+    return db.query(EvidenceRequirement).filter_by(control_mapping_id=mapping_id).all()

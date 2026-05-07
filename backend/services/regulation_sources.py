@@ -1,9 +1,8 @@
-import json
-import os
-
-def load_nis2_seed(seed_path=None):
-    if seed_path is None:
-        seed_path = os.path.join(os.path.dirname(__file__), '../data/nis2_controls_seed.json')
-    with open(seed_path, 'r', encoding='utf-8') as f:
-        data = json.load(f)
-    return data
+class RegulationSourceConnector:
+    """
+    Stub for future official EU regulation source connectors (EUR-Lex, CELLAR, data.europa.eu).
+    For MVP, only local seed file is used.
+    """
+    def fetch_regulation(self, celex_id: str):
+        # In future: fetch from EUR-Lex or other official sources
+        raise NotImplementedError("Official source fetching not implemented in MVP.")

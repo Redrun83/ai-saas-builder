@@ -117,3 +117,50 @@ def health():
 # Register regulatory API
 from api import regulations
 app.include_router(regulations.router)
+
+
+@app.get("/data/regulations")
+def data_regulations():
+    from database import SessionLocal
+    from models import Regulation
+
+    db = SessionLocal()
+    try:
+        rows = db.query(Regulation).all()
+        return [
+            {
+                "id": r.id,
+                "code": r.code,
+                "title": r.title,
+                "description": r.description,
+                "source_url": r.source_url,
+            }
+            for r in rows
+        ]
+    finally:
+        db.close()
+
+
+@app.get("/data/controls")
+def data_controls():
+    from database import SessionLocal
+    from models import Control
+
+    db = SessionLocal()
+    try:
+        rows = db.query(Control).all()
+        return [
+            {
+                "id": c.id,
+                "regulation": c.regulation,
+                "title": c.title,
+                "description": c.description,
+                "evidence_types": c.evidence_types,
+                "scoring_rules": c.scoring_rules,
+                "automation_level": c.automation_level,
+                "weight": c.weight,
+            }
+            for c in rows
+        ]
+    finally:
+        db.close()

@@ -2,7 +2,7 @@
   "regulation": {
     "celex_id": "32022L2555",
     "title": "Directive (EU) 2022/2555 (NIS2)",
-    "description": "Directive on measures for a high common level of cybersecurity across the Union (NIS2)",
+    "description": "Directive (EU) 2022/2555 of the European Parliament and of the Council of 14 December 2022 on measures for a high common level of cybersecurity across the Union, amending Regulation (EU) No 910/2014 and Directive (EU) 2018/1972, and repealing Directive (EU) 2016/1148 (NIS2)",
     "source_url": "https://eur-lex.europa.eu/eli/dir/2022/2555/oj",
     "effective_date": "2023-01-16"
   },
@@ -10,125 +10,151 @@
     {
       "article_number": "21",
       "title": "Cybersecurity risk-management measures",
-      "text": "Member States shall ensure that entities take appropriate and proportionate technical and organisational measures to manage the risks posed to the security of network and information systems..."
+      "text": "Article 21 sets out the core cybersecurity risk-management measures required by NIS2."
+    },
+    {
+      "article_number": "23",
+      "title": "Reporting obligations",
+      "text": "Article 23 sets out the incident reporting obligations."
     }
   ],
   "obligations": [
     {
       "article_number": "21",
-      "text": "Entities shall implement multi-factor authentication where appropriate."
+      "text": "Implement multi-factor authentication where appropriate."
     },
     {
       "article_number": "21",
-      "text": "Entities shall have policies for access management."
+      "text": "Establish access management policies and procedures."
     },
     {
       "article_number": "21",
-      "text": "Entities shall conduct regular vulnerability scanning."
+      "text": "Conduct regular vulnerability assessments and scanning."
     },
     {
       "article_number": "21",
-      "text": "Entities shall maintain backup and recovery procedures."
+      "text": "Ensure regular backup and recovery procedures."
     },
     {
       "article_number": "21",
-      "text": "Entities shall implement logging and monitoring."
+      "text": "Implement logging and monitoring of security events."
+    },
+    {
+      "article_number": "23",
+      "text": "Establish incident response procedures."
     },
     {
       "article_number": "21",
-      "text": "Entities shall have incident response procedures."
+      "text": "Provide employee cybersecurity awareness training."
     },
     {
       "article_number": "21",
-      "text": "Entities shall provide employee cybersecurity awareness training."
+      "text": "Maintain an up-to-date asset inventory."
     },
     {
       "article_number": "21",
-      "text": "Entities shall maintain an asset inventory."
+      "text": "Enforce privileged access controls."
     },
     {
       "article_number": "21",
-      "text": "Entities shall enforce privileged access control."
-    },
-    {
-      "article_number": "21",
-      "text": "Entities shall have business continuity planning."
+      "text": "Develop and maintain business continuity plans."
     }
   ],
   "controls": [
     {
       "name": "MFA enforcement",
-      "description": "Multi-factor authentication is enforced for all applicable systems."
+      "description": "Multi-factor authentication is enforced for all critical systems.",
+      "obligation_text": "Implement multi-factor authentication where appropriate.",
+      "evidence_requirements": [
+        {"type": "questionnaire", "description": "Is MFA enabled for all critical systems?", "weight": 40},
+        {"type": "document", "description": "Upload MFA policy or screenshots.", "weight": 30},
+        {"type": "integration", "description": "Integration check for MFA signals.", "weight": 30}
+      ]
     },
     {
       "name": "Access management",
-      "description": "Access to systems and data is managed and reviewed regularly."
+      "description": "Access management policies and procedures are established and enforced.",
+      "obligation_text": "Establish access management policies and procedures.",
+      "evidence_requirements": [
+        {"type": "questionnaire", "description": "Are access rights reviewed regularly?", "weight": 30},
+        {"type": "document", "description": "Upload access management policy.", "weight": 40},
+        {"type": "integration", "description": "Integration check for access logs.", "weight": 30}
+      ]
     },
     {
       "name": "Vulnerability scanning",
-      "description": "Regular vulnerability scans are performed and findings are remediated."
+      "description": "Regular vulnerability scanning is performed.",
+      "obligation_text": "Conduct regular vulnerability assessments and scanning.",
+      "evidence_requirements": [
+        {"type": "questionnaire", "description": "Are vulnerability scans performed at least quarterly?", "weight": 30},
+        {"type": "document", "description": "Upload latest vulnerability scan report.", "weight": 40},
+        {"type": "integration", "description": "Integration check for vulnerability scan signals.", "weight": 30}
+      ]
     },
     {
       "name": "Backup and recovery",
-      "description": "Backup and recovery procedures are in place and tested."
+      "description": "Backup and recovery procedures are in place and tested.",
+      "obligation_text": "Ensure regular backup and recovery procedures.",
+      "evidence_requirements": [
+        {"type": "questionnaire", "description": "Are backups performed regularly?", "weight": 30},
+        {"type": "document", "description": "Upload backup policy or logs.", "weight": 40},
+        {"type": "integration", "description": "Integration check for backup signals.", "weight": 30}
+      ]
     },
     {
       "name": "Logging and monitoring",
-      "description": "Security logging and monitoring is implemented and reviewed."
+      "description": "Logging and monitoring of security events is implemented.",
+      "obligation_text": "Implement logging and monitoring of security events.",
+      "evidence_requirements": [
+        {"type": "questionnaire", "description": "Are security events logged and monitored?", "weight": 30},
+        {"type": "document", "description": "Upload logging policy or monitoring reports.", "weight": 40},
+        {"type": "integration", "description": "Integration check for log signals.", "weight": 30}
+      ]
     },
     {
       "name": "Incident response procedures",
-      "description": "Documented incident response procedures exist and are tested."
+      "description": "Incident response procedures are established and tested.",
+      "obligation_text": "Establish incident response procedures.",
+      "evidence_requirements": [
+        {"type": "questionnaire", "description": "Are incident response procedures documented and tested?", "weight": 40},
+        {"type": "document", "description": "Upload incident response plan.", "weight": 60}
+      ]
     },
     {
       "name": "Employee cybersecurity awareness",
-      "description": "Employees receive regular cybersecurity awareness training."
+      "description": "Employees receive regular cybersecurity awareness training.",
+      "obligation_text": "Provide employee cybersecurity awareness training.",
+      "evidence_requirements": [
+        {"type": "questionnaire", "description": "Are employees trained on cybersecurity annually?", "weight": 50},
+        {"type": "document", "description": "Upload training records or materials.", "weight": 50}
+      ]
     },
     {
       "name": "Asset inventory management",
-      "description": "An up-to-date inventory of assets is maintained."
+      "description": "An up-to-date asset inventory is maintained.",
+      "obligation_text": "Maintain an up-to-date asset inventory.",
+      "evidence_requirements": [
+        {"type": "questionnaire", "description": "Is an asset inventory maintained and updated?", "weight": 40},
+        {"type": "document", "description": "Upload asset inventory list.", "weight": 60}
+      ]
     },
     {
       "name": "Privileged access control",
-      "description": "Privileged access is restricted and monitored."
+      "description": "Privileged access is controlled and monitored.",
+      "obligation_text": "Enforce privileged access controls.",
+      "evidence_requirements": [
+        {"type": "questionnaire", "description": "Are privileged accounts reviewed regularly?", "weight": 40},
+        {"type": "document", "description": "Upload privileged access policy.", "weight": 60}
+      ]
     },
     {
       "name": "Business continuity planning",
-      "description": "Business continuity plans are documented and tested."
+      "description": "Business continuity plans are developed and maintained.",
+      "obligation_text": "Develop and maintain business continuity plans.",
+      "evidence_requirements": [
+        {"type": "questionnaire", "description": "Is there a business continuity plan in place?", "weight": 40},
+        {"type": "document", "description": "Upload business continuity plan.", "weight": 60}
+      ]
     }
-  ],
-  "control_mappings": [
-    { "obligation_index": 0, "control_index": 0, "mapping_confidence": 100, "mapping_method": "manual" },
-    { "obligation_index": 1, "control_index": 1, "mapping_confidence": 100, "mapping_method": "manual" },
-    { "obligation_index": 2, "control_index": 2, "mapping_confidence": 100, "mapping_method": "manual" },
-    { "obligation_index": 3, "control_index": 3, "mapping_confidence": 100, "mapping_method": "manual" },
-    { "obligation_index": 4, "control_index": 4, "mapping_confidence": 100, "mapping_method": "manual" },
-    { "obligation_index": 5, "control_index": 5, "mapping_confidence": 100, "mapping_method": "manual" },
-    { "obligation_index": 6, "control_index": 6, "mapping_confidence": 100, "mapping_method": "manual" },
-    { "obligation_index": 7, "control_index": 7, "mapping_confidence": 100, "mapping_method": "manual" },
-    { "obligation_index": 8, "control_index": 8, "mapping_confidence": 100, "mapping_method": "manual" },
-    { "obligation_index": 9, "control_index": 9, "mapping_confidence": 100, "mapping_method": "manual" }
-  ],
-  "evidence_requirements": [
-    { "control_mapping_index": 0, "requirement_type": "questionnaire", "description": "Is MFA enabled for all users?", "weight": 50 },
-    { "control_mapping_index": 0, "requirement_type": "document", "description": "Upload MFA policy document.", "weight": 50 },
-    { "control_mapping_index": 1, "requirement_type": "questionnaire", "description": "Are access rights reviewed regularly?", "weight": 50 },
-    { "control_mapping_index": 1, "requirement_type": "document", "description": "Upload access management policy.", "weight": 50 },
-    { "control_mapping_index": 2, "requirement_type": "questionnaire", "description": "Are vulnerability scans performed regularly?", "weight": 50 },
-    { "control_mapping_index": 2, "requirement_type": "document", "description": "Upload latest vulnerability scan report.", "weight": 50 },
-    { "control_mapping_index": 3, "requirement_type": "questionnaire", "description": "Are backups performed and tested?", "weight": 50 },
-    { "control_mapping_index": 3, "requirement_type": "document", "description": "Upload backup and recovery procedure.", "weight": 50 },
-    { "control_mapping_index": 4, "requirement_type": "questionnaire", "description": "Is security logging enabled?", "weight": 50 },
-    { "control_mapping_index": 4, "requirement_type": "document", "description": "Upload logging and monitoring policy.", "weight": 50 },
-    { "control_mapping_index": 5, "requirement_type": "questionnaire", "description": "Are incident response procedures documented?", "weight": 50 },
-    { "control_mapping_index": 5, "requirement_type": "document", "description": "Upload incident response plan.", "weight": 50 },
-    { "control_mapping_index": 6, "requirement_type": "questionnaire", "description": "Do employees receive cybersecurity training?", "weight": 50 },
-    { "control_mapping_index": 6, "requirement_type": "document", "description": "Upload training records.", "weight": 50 },
-    { "control_mapping_index": 7, "requirement_type": "questionnaire", "description": "Is an asset inventory maintained?", "weight": 50 },
-    { "control_mapping_index": 7, "requirement_type": "document", "description": "Upload asset inventory.", "weight": 50 },
-    { "control_mapping_index": 8, "requirement_type": "questionnaire", "description": "Is privileged access restricted?", "weight": 50 },
-    { "control_mapping_index": 8, "requirement_type": "document", "description": "Upload privileged access policy.", "weight": 50 },
-    { "control_mapping_index": 9, "requirement_type": "questionnaire", "description": "Is there a business continuity plan?", "weight": 50 },
-    { "control_mapping_index": 9, "requirement_type": "document", "description": "Upload business continuity plan.", "weight": 50 }
   ]
 }

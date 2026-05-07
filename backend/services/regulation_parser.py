@@ -1,15 +1,21 @@
-def parse_regulation(seed_data):
-    regulation = seed_data.get('regulation', {})
-    articles = seed_data.get('articles', [])
-    obligations = seed_data.get('obligations', [])
-    controls = seed_data.get('controls', [])
-    control_mappings = seed_data.get('control_mappings', [])
-    evidence_requirements = seed_data.get('evidence_requirements', [])
-    return {
-        'regulation': regulation,
-        'articles': articles,
-        'obligations': obligations,
-        'controls': controls,
-        'control_mappings': control_mappings,
-        'evidence_requirements': evidence_requirements
-    }
+import json
+from typing import Dict, Any, List
+
+class RegulationParser:
+    """
+    Parses regulation seed file into articles, obligations, and controls.
+    """
+    def __init__(self, seed_data: Dict[str, Any]):
+        self.seed_data = seed_data
+
+    def get_regulation(self) -> Dict[str, Any]:
+        return self.seed_data.get("regulation", {})
+
+    def get_articles(self) -> List[Dict[str, Any]]:
+        return self.seed_data.get("articles", [])
+
+    def get_obligations(self) -> List[Dict[str, Any]]:
+        return self.seed_data.get("obligations", [])
+
+    def get_controls(self) -> List[Dict[str, Any]]:
+        return self.seed_data.get("controls", [])
