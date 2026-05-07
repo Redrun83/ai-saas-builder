@@ -2,11 +2,11 @@ import os
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException, Depends
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
 from typing import List, Optional
-from pydantic import BaseModel
-from models import Base, Control
+from models import Base, Control, Evidence
+from schemas import ControlCreate, ControlRead, EvidenceOut, EvidenceCreate
 
 DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///./test.db")
 EVIDENCE_UPLOAD_DIR = os.getenv("EVIDENCE_UPLOAD_DIR", "./evidence")
@@ -39,33 +39,34 @@ def get_db():
         db.close()
 
 # Evidence upload API
-@app.post("/evidence/upload")
-async def upload_evidence(file: UploadFile = File(...)):
+@app.post("/evidence/upload", response_model=EvidenceOut)
+async def upload_evidence(
+    file: UploadFile = File(...),
+    control_id: int = Form(...),
+    db: Session = Depends(get_db)
+):
     filename = file.filename
     file_location = os.path.join(EVIDENCE_UPLOAD_DIR, filename)
     with open(file_location, "wb") as f:
         content = await file.read()
         f.write(content)
-    return {
-        "filename": filename,
-        "content_type": file.content_type,
-        "size": len(content),
-        "path": file_location
-    }
+    # Check control exists
+    control = db.query(Control).filter(Control.id == control_id).first()
+    if not control:
+        raise HTTPException(status_code=404, detail="Control not found")
+    evidence = Evidence(
+        filename=filename,
+        path=file_location,
+        control_id=control_id
+    )
+    db.add(evidence)
+    db.commit()
+    db.refresh(evidence)
+    return evidence
 
-# Pydantic models for Control
-class ControlCreate(BaseModel):
-    name: str
-    description: Optional[str] = None
-    status: Optional[str] = "pending"
-
-class ControlRead(BaseModel):
-    id: int
-    name: str
-    description: Optional[str] = None
-    status: str
-    class Config:
-        orm_mode = True
+@app.get("/evidence/", response_model=List[EvidenceOut])
+def list_evidence(db: Session = Depends(get_db)):
+    return db.query(Evidence).all()
 
 # Control Checklist APIs
 @app.post("/controls/", response_model=ControlRead)
@@ -102,3 +103,11 @@ def get_score(db: Session = Depends(get_db)):
     completed = len([c for c in controls if c.status == "completed"])
     score = int((completed / total) * 100)
     return {"score": score, "total": total, "completed": completed}
+
+@app.get("/")
+def root():
+    return {"status": "ok", "service": "compliance-backend"}
+
+@app.get("/health")
+def health():
+    return {"status": "healthy"}

@@ -1,76 +1,73 @@
 {
-  "goal": "Enhance the compliance SaaS MVP by implementing evidence upload and control checklist APIs in the FastAPI backend, adding a basic scoring engine, and ensuring all infrastructure and CI/CD requirements are met for local and AWS deployment.",
-  "architecture": "The architecture consists of a FastAPI backend, a simple React frontend, and a PostgreSQL database for local development via Docker Compose. AWS infrastructure is provisioned using Terraform, leveraging ECS Fargate for container orchestration, ECR for container images, S3 for evidence storage, and IAM for permissions. CI/CD is managed with GitHub Actions, building and pushing Docker images to ECR. The backend exposes APIs for evidence upload, control checklist management, and a basic scoring engine.",
-  "update_strategy": "Update existing files where possible, extending FastAPI backend code to add new endpoints and logic. Amend Terraform files to avoid duplication. Ensure Docker and CI/CD configurations are compatible with new features. Maintain simplicity and low cost for AWS resources.",
+  "goal": "Enhance the compliance SaaS MVP by ensuring evidence upload, control checklist, and scoring APIs are present in the FastAPI backend, and that the infrastructure and CI/CD pipeline are simple, low-cost, and do not duplicate resources or configuration. Ensure local development uses PostgreSQL via Docker Compose, and AWS infrastructure is minimal and cost-effective.",
+  "architecture": "The architecture consists of a FastAPI backend, a simple React frontend, and a PostgreSQL database for local development managed via Docker Compose. AWS infrastructure is provisioned using Terraform, leveraging default VPC and subnets, with S3 for evidence storage, ECR for container images, and ECS Fargate for deployment (with desired_count=0 for cost savings). CI/CD is handled by GitHub Actions, building and pushing Docker images to ECR.",
+  "update_strategy": "Update existing files in place, avoid duplicate Terraform provider/resource/variable/output blocks, and ensure all APIs and infrastructure are present and correct. Add or amend files only as needed to meet requirements, preserving existing working infrastructure and code.",
   "steps": [
     {
       "id": 1,
-      "name": "Implement Evidence Upload API in FastAPI Backend",
-      "description": "Add an endpoint to the backend for evidence file uploads, saving files to a local directory (EVIDENCE_UPLOAD_DIR) in development. Ensure the endpoint accepts multipart/form-data and returns metadata about the uploaded file.",
+      "name": "Ensure Evidence Upload, Control Checklist, and Scoring APIs in FastAPI backend",
+      "description": "Review backend/main.py and related files to confirm the presence of /evidence/upload, /controls/, and /score endpoints. Amend or add endpoints only if missing or incomplete. Ensure evidence upload saves files locally for dev, and scoring logic is present.",
       "files_to_create_or_update": [
-        "backend/main.py"
+        "backend/main.py",
+        "backend/models.py",
+        "backend/schemas.py"
       ],
       "commands": [],
       "risk": "low"
     },
     {
       "id": 2,
-      "name": "Implement Control Checklist API in FastAPI Backend",
-      "description": "Add endpoints to create, retrieve, and list compliance controls and checklists. Use SQLAlchemy models for persistence. Controls should have fields like id, name, description, and status.",
+      "name": "Verify and Update Docker Compose for Local PostgreSQL and Evidence Volume",
+      "description": "Check that docker-compose.yml defines a local PostgreSQL service and evidence_data volume for the backend. Amend only if missing or incorrect.",
       "files_to_create_or_update": [
-        "backend/main.py",
-        "backend/models.py"
+        "docker-compose.yml"
       ],
       "commands": [],
       "risk": "low"
     },
     {
       "id": 3,
-      "name": "Add Basic Scoring Engine to Backend",
-      "description": "Implement a simple scoring engine endpoint that calculates a compliance score based on the status of controls in the checklist. Return the score as a percentage of completed controls.",
+      "name": "Ensure Terraform Infrastructure is Simple and Non-Duplicative",
+      "description": "Review all infra/*.tf files to ensure no duplicate provider, required_providers, or resource blocks. Confirm use of default VPC/subnets, no RDS/Aurora/NAT, and no required variables for vpc_id, subnet_id, or db_password. Amend only if necessary.",
       "files_to_create_or_update": [
-        "backend/main.py"
-      ],
-      "commands": [],
-      "risk": "low"
-    },
-    {
-      "id": 4,
-      "name": "Update Docker Compose and Dockerfile if Needed",
-      "description": "Ensure evidence upload directory is mounted and accessible in Docker Compose. Confirm backend Dockerfile exposes necessary environment variables and volumes.",
-      "files_to_create_or_update": [
-        "docker-compose.yml",
-        "backend/Dockerfile"
-      ],
-      "commands": [],
-      "risk": "low"
-    },
-    {
-      "id": 5,
-      "name": "Update Terraform for S3 Evidence Bucket Output",
-      "description": "Ensure the S3 bucket for evidence is output in Terraform for reference by the backend if needed in production. No changes required if already present.",
-      "files_to_create_or_update": [
+        "infra/main.tf",
+        "infra/network.tf",
+        "infra/ecr.tf",
+        "infra/ecs.tf",
+        "infra/iam.tf",
+        "infra/variables.tf",
         "infra/outputs.tf"
       ],
       "commands": [],
       "risk": "low"
     },
     {
-      "id": 6,
-      "name": "Update GitHub Actions for Backend/Frontend Build and Push",
-      "description": "Ensure the GitHub Actions workflow builds and pushes both backend and frontend images to ECR. Confirm secrets and repository URLs are referenced correctly.",
+      "id": 4,
+      "name": "Review and Update GitHub Actions Workflow for Build and Deploy",
+      "description": "Check .github/workflows/deploy.yml for steps to build and push backend and frontend images to ECR. Ensure no destructive or duplicate steps. ECS deploy steps may be stubbed or commented for MVP.",
       "files_to_create_or_update": [
         ".github/workflows/deploy.yml"
+      ],
+      "commands": [],
+      "risk": "low"
+    },
+    {
+      "id": 5,
+      "name": "Verify React Frontend Structure",
+      "description": "Ensure frontend/src/App.jsx and related files provide a basic UI for compliance dashboard, evidence upload, and scoring. Amend only if missing or incomplete.",
+      "files_to_create_or_update": [
+        "frontend/src/App.jsx"
       ],
       "commands": [],
       "risk": "low"
     }
   ],
   "safety_notes": [
-    "No destructive commands are included.",
-    "All updates are additive or amend existing files.",
-    "No sensitive variables (db_password, vpc_id, etc.) are required for Terraform.",
-    "Evidence files are stored locally in development and in S3 in production.",
-    "Ensure secrets are managed securely in GitHub Actions."
+    "No destructive commands or resource deletions are included.",
+    "Existing Terraform provider and resource blocks are not duplicated.",
+    "No advanced networking, RDS, Aurora, or NAT Gateways are provisioned.",
+    "No manual variables for vpc_id, subnet_id, security_group_id, or db_password are required.",
+    "Local development uses Docker Compose with PostgreSQL and evidence volume.",
+    "All updates are additive or amend existing files in place."
   ]
 }

@@ -4,11 +4,13 @@ import datetime
 
 class EvidenceBase(BaseModel):
     filename: str
-    url: str
+    path: str
     control_id: int
 
-class EvidenceCreate(EvidenceBase):
-    pass
+class EvidenceCreate(BaseModel):
+    filename: str
+    path: str
+    control_id: int
 
 class EvidenceOut(EvidenceBase):
     id: int
@@ -19,13 +21,13 @@ class EvidenceOut(EvidenceBase):
 class ControlBase(BaseModel):
     name: str
     description: Optional[str] = None
+    status: Optional[str] = "pending"
 
 class ControlCreate(ControlBase):
     pass
 
-class ControlOut(ControlBase):
+class ControlRead(ControlBase):
     id: int
-    passed: bool
     evidences: List[EvidenceOut] = []
     class Config:
         orm_mode = True
