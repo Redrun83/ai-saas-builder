@@ -6,7 +6,7 @@ def calculate_control_status(score: float) -> str:
     return "FAIL"
 
 
-def calculate_nis2_score(controls, evidence_by_control):
+def calculate_score(controls, evidence_by_control, regulation_code: str):
     results = []
     total_weight = 0.0
     weighted_score = 0.0
@@ -23,4 +23,4 @@ def calculate_nis2_score(controls, evidence_by_control):
         weighted_score += best_score * weight
         results.append({"control_id": control.id, "title": control.title, "score": round(best_score, 2), "confidence": round(confidence, 2), "status": calculate_control_status(best_score), "evidence_count": len(evidence_items)})
     overall = round(weighted_score / total_weight, 2) if total_weight else 0.0
-    return {"regulation": "NIS2", "overall_score": overall, "status": calculate_control_status(overall), "controls": results}
+    return {"regulation": regulation_code, "overall_score": overall, "status": calculate_control_status(overall), "controls": results}

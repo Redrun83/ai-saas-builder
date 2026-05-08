@@ -11,6 +11,37 @@ KEYWORDS_BY_CONTROL = {
     "asset inventory management": ["asset", "inventory", "cmdb", "device", "system"],
     "privileged access control": ["privileged", "admin", "pam", "administrator"],
     "business continuity planning": ["business continuity", "bcp", "disaster recovery", "continuity"],
+    # NIS2 control titles
+    "access control and asset management": ["access", "rbac", "asset", "inventory", "least privilege", "jml"],
+    "strong authentication and secure communications": ["mfa", "2fa", "multi-factor", "tls", "encryption"],
+    "business continuity and disaster recovery": ["backup", "restore", "bcp", "dr", "rto", "rpo"],
+    "secure development and maintenance": ["sdlc", "secure coding", "dependency", "vulnerability", "cve", "patch"],
+    "incident handling": ["incident", "response", "runbook", "tabletop", "severity"],
+    "cryptography and encryption": ["encryption", "keys", "keystore", "tls", "certificate"],
+    # GDPR control titles
+    "lawfulness, fairness, transparency": ["lawfulness", "fairness", "transparency", "privacy notice", "legal basis"],
+    "purpose limitation and data minimisation": ["purpose", "minimisation", "data minimisation", "limited"],
+    "accuracy and storage limitation": ["accuracy", "retention", "storage", "deletion", "anonymization"],
+    "accountability": ["accountability", "responsibility", "governance", "evidence"],
+    "data protection by design and by default": ["privacy by design", "default", "design review", "dpi"],
+    "records of processing activities (ropa)": ["ropa", "processing activities", "register", "record"],
+    "security of processing": ["encryption", "resilience", "backup", "testing", "access control"],
+    "data breach notification": ["breach", "incident", "72 hours", "notify", "notification"],
+    "data protection impact assessment (dpia)": ["dpia", "impact assessment", "high risk", "mitigation"],
+    "data protection officer (dpo)": ["dpo", "officer", "independence", "reporting line"],
+    "processor and joint controller arrangements": ["processor", "joint controller", "dpa", "contract"],
+    "international transfers and safeguards": ["international transfer", "scc", "adequacy", "tia"],
+    # DORA control titles
+    "ict risk management framework": ["ict", "risk", "management", "framework", "board"],
+    "ict incident management": ["ict incident", "major incident", "notification", "response"],
+    "digital operational resilience testing": ["tlpt", "resilience testing", "test plan", "remediation"],
+    "ict third‑party risk management": ["third-party", "tprm", "outsourcing", "contract", "register"],
+    "information sharing": ["information sharing", "threat intel", "isac"],
+    "governance and management body responsibilities": ["management body", "board", "oversight", "training"],
+    "business continuity and backup": ["continuity", "backup", "restore", "exercise"],
+    "asset management and classification": ["asset", "classification", "cmdb", "inventory"],
+    "logging and monitoring": ["logging", "monitoring", "siem", "detection"],
+    "vulnerability and patch management": ["vulnerability", "scan", "patch", "sla"],
 }
 
 

@@ -1,0 +1,19 @@
+{
+  "code": "GDPR",
+  "title": "General Data Protection Regulation",
+  "source_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj",
+  "controls": [
+    {"title": "Lawfulness, fairness, transparency", "description": "Principles relating to processing of personal data", "article": "Art. 5", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "evidence_types": "policy,privacy-notice,records", "automation_level": "Low", "weight": 8},
+    {"title": "Purpose limitation and data minimisation", "description": "Purpose limitation and data minimisation", "article": "Art. 5", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "evidence_types": "policy,ropa,design-doc", "automation_level": "Low", "weight": 8},
+    {"title": "Accuracy and storage limitation", "description": "Accuracy and storage limitation", "article": "Art. 5", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "evidence_types": "policy,retention-schedule,records", "automation_level": "Low", "weight": 6},
+    {"title": "Accountability", "description": "Controller responsibility and accountability", "article": "Art. 5(2), 24", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "evidence_types": "governance,policy,reporting", "automation_level": "Low", "weight": 6},
+    {"title": "Data protection by design and by default", "description": "Integrate privacy measures into systems and processes", "article": "Art. 25", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "evidence_types": "design-doc,privacy-review,checklist", "automation_level": "Medium", "weight": 10},
+    {"title": "Records of processing activities (ROPA)", "description": "Maintain records of processing", "article": "Art. 30", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "evidence_types": "ropa,inventory,register", "automation_level": "Medium", "weight": 8},
+    {"title": "Security of processing", "description": "Appropriate technical and organisational measures incl. encryption and resilience", "article": "Art. 32", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "evidence_types": "security-policy,architecture,backup,testing", "automation_level": "High", "weight": 12},
+    {"title": "Data breach notification", "description": "Notify supervisory authority and data subjects where required", "article": "Art. 33–34", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "evidence_types": "incident-log,notification,procedure", "automation_level": "Medium", "weight": 10},
+    {"title": "Data protection impact assessment (DPIA)", "description": "Assess high-risk processing", "article": "Art. 35", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "evidence_types": "dpia,assessment,review", "automation_level": "Medium", "weight": 10},
+    {"title": "Data protection officer (DPO)", "description": "Designation, position and tasks of the DPO", "article": "Art. 37–39", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "evidence_types": "appointment,terms,reporting", "automation_level": "Low", "weight": 6},
+    {"title": "Processor and joint controller arrangements", "description": "Contracts with processors and joint controllers", "article": "Art. 26, 28", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "evidence_types": "contract,dp-clauses,assessment", "automation_level": "Low", "weight": 8},
+    {"title": "International transfers and safeguards", "description": "Transfers to third countries and appropriate safeguards", "article": "Chapter V", "reference_url": "https://eur-lex.europa.eu/eli/reg/2016/679/oj", "evidence_types": "sccs,transfer-impact,policy", "automation_level": "Low", "weight": 8}
+  ]
+}

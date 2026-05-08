@@ -4,10 +4,12 @@ from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 
+from config import settings
+
 BASE_DIR = Path(__file__).resolve().parent
 DEFAULT_SQLITE_PATH = BASE_DIR / "compliance_copilot.db"
 
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DEFAULT_SQLITE_PATH}")
+DATABASE_URL = settings.database_url or f"sqlite:///{DEFAULT_SQLITE_PATH}"
 
 connect_args = {}
 if DATABASE_URL.startswith("sqlite"):

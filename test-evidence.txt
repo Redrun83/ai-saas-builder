@@ -1,0 +1,1 @@
+MFA is enforced for all administrator accounts using authenticator app and conditional access.

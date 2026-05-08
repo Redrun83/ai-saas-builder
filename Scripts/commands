@@ -1,0 +1,55 @@
+        
+Category	Command	What it does
+Virtual env	source .venv/bin/activate	Activates the Python virtual environment.
+Python	python -m py_compile agent.py	Checks agent.py syntax without running it.
+Python	AGENT_MODE=safe python agent.py	Runs the agent in safe mode: repair/validate only, no AWS changes.
+Python	PYTHONPATH=. python scripts/seed_nis2.py	Seeds local DB with NIS2 regulation and controls.
+Python	PYTHONPATH=. uvicorn main:app --reload --host 0.0.0.0 --port 8000	Starts FastAPI locally on port 8000.
+SQLite	sqlite3 compliance_copilot.db ".tables"	Lists all database tables.
+SQLite	sqlite3 compliance_copilot.db "SELECT id, title FROM controls;"	Lists seeded NIS2 controls.
+SQLite	sqlite3 compliance_copilot.db "SELECT COUNT(*) FROM controls;"	Counts controls in DB.
+SQLite	sqlite3 compliance_copilot.db "SELECT id, control_id, filename FROM evidence;"	Shows uploaded evidence records.
+API / curl	curl http://localhost:8000/health	Checks local backend health.
+API / curl	curl http://localhost:8000/data/controls	Lists controls through API.
+API / curl	curl http://localhost:8000/data/regulations	Lists regulations through API.
+API / curl	curl -X POST http://localhost:8000/data/evidence/upload -F "control_id=1" -F "file=@test-evidence.txt"	Uploads evidence file for control 1.
+API / curl	curl -X POST http://localhost:8000/data/evidence/1/analyze	Runs evidence validation for evidence ID 1.
+API / curl	curl http://localhost:8000/data/compliance/nis2-score	Calculates current NIS2 readiness score.
+API / curl	curl http://localhost:8000/data/reports/nis2	Generates audit-style NIS2 report.
+Frontend	npm install	Installs frontend dependencies.
+Frontend	npm run dev	Starts local frontend dev server.
+Frontend	npm run build	Builds frontend production bundle.
+Frontend	npm run preview	Serves production build locally for testing.
+Docker	docker build -t compliance-backend -f backend/Dockerfile backend	Builds backend Docker image locally.
+Docker	docker run --rm -p 8000:8000 compliance-backend	Runs backend container locally.
+Docker / AWS	docker buildx build --platform linux/amd64 -t 474504477795.dkr.ecr.eu-central-1.amazonaws.com/compliance-backend:latest -f backend/Dockerfile backend --push	Builds Linux AMD64 image and pushes directly to AWS ECR.
+AWS CLI	aws configure get region	Shows configured AWS CLI region.
+AWS CLI	aws configure set region eu-central-1	Sets default AWS region to Frankfurt.
+AWS CLI	aws configure set cli_pager ""	Disables AWS CLI pager so commands do not appear “stuck.”
+AWS CLI	aws sts get-caller-identity	Confirms AWS credentials/account identity.
+AWS ECR	aws ecr get-login-password --region eu-central-1 | docker login --username AWS --password-stdin 474504477795.dkr.ecr.eu-central-1.amazonaws.com	Authenticates Docker with AWS ECR.
+AWS ECR	aws ecr describe-images --repository-name compliance-backend --region eu-central-1	Verifies backend image exists in ECR.
+AWS ECS	aws ecs update-service --cluster compliance-mvp-cluster --service compliance-backend --force-new-deployment --region eu-central-1	Forces ECS to pull latest backend image and redeploy.
+AWS ECS	aws ecs describe-services --cluster compliance-mvp-cluster --services compliance-backend --region eu-central-1	Shows ECS backend service details.
+AWS ECS	aws ecs describe-services --cluster compliance-mvp-cluster --services compliance-backend --region eu-central-1 --query "services[0].{desired:desiredCount,running:runningCount,pending:pendingCount,status:status}" --output table	Shows concise ECS service status.
+AWS ECS	aws ecs list-tasks --cluster compliance-mvp-cluster --service-name compliance-backend --desired-status RUNNING --region eu-central-1	Lists currently running ECS backend tasks.
+AWS ECS	aws ecs list-tasks --cluster compliance-mvp-cluster --service-name compliance-backend --desired-status STOPPED --region eu-central-1	Lists stopped ECS backend tasks for debugging.
+AWS ECS	aws ecs describe-tasks --cluster compliance-mvp-cluster --tasks TASK_ARN --region eu-central-1	Shows task details, stop reason, container exit code.
+AWS EC2	aws ec2 describe-network-interfaces --network-interface-ids ENI_ID --region eu-central-1 --query "NetworkInterfaces[0].Association.PublicIp" --output text	Gets public IP of running ECS task.
+AWS EC2	aws ec2 describe-security-groups --group-ids SECURITY_GROUP_ID --region eu-central-1 --query "SecurityGroups[0].IpPermissions"	Shows inbound security group rules.
+AWS Logs	aws logs describe-log-streams --log-group-name /ecs/compliance-backend --region eu-central-1 --order-by LastEventTime --descending --max-items 5	Lists latest CloudWatch log streams.
+AWS Logs	aws logs get-log-events --log-group-name /ecs/compliance-backend --log-stream-name LOG_STREAM --region eu-central-1 --limit 80 --query "events[*].message" --output text	Reads backend container logs from CloudWatch.
+Terraform	terraform fmt	Formats Terraform files.
+Terraform	terraform fmt -recursive	Formats all Terraform files recursively.
+Terraform	terraform init -input=false	Initializes Terraform providers/modules without prompts.
+Terraform	terraform validate	Checks Terraform syntax/config validity.
+Terraform	terraform plan -input=false	Shows planned AWS changes without applying.
+Terraform	terraform apply	Applies Terraform changes to AWS.
+Terraform	terraform state list	Lists resources currently tracked in Terraform state.
+Terraform	terraform output backend_ecr_repository_url	Prints backend ECR repository URL.
+Git	git status	Shows changed/untracked/staged files.
+Git	git diff	Shows exact file changes.
+Git	git add .	Stages all changes.
+Git	git commit -m "message"	Commits staged changes.
+Git	git push	Pushes commits to remote repository.
+Git	git rm --cached -r PATH	Removes tracked generated files from Git while keeping local files.

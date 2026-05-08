@@ -1,0 +1,17 @@
+{
+  "code": "DORA",
+  "title": "Digital Operational Resilience Act",
+  "source_url": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj",
+  "controls": [
+    {"title": "ICT risk management framework", "description": "Establish and maintain sound, comprehensive ICT risk management framework", "article": "Art. 5–9", "reference_url": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj", "evidence_types": "policy,framework,board-minutes", "automation_level": "Medium", "weight": 14},
+    {"title": "ICT incident management", "description": "Detect, manage and notify major ICT-related incidents", "article": "Art. 17–23", "reference_url": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj", "evidence_types": "procedure,incident-log,notification", "automation_level": "High", "weight": 12},
+    {"title": "Digital operational resilience testing", "description": "Risk-based testing incl. TLPT where applicable", "article": "Art. 24–27", "reference_url": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj", "evidence_types": "test-plan,tlpt-report,remediation", "automation_level": "Medium", "weight": 12},
+    {"title": "ICT third‑party risk management", "description": "Manage ICT third‑party risk incl. contractual requirements", "article": "Art. 28–44", "reference_url": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj", "evidence_types": "register,contract,assessment", "automation_level": "Low", "weight": 12},
+    {"title": "Information sharing", "description": "Participate in information sharing arrangements", "article": "Art. 45", "reference_url": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj", "evidence_types": "policy,agreement,records", "automation_level": "Low", "weight": 6},
+    {"title": "Governance and management body responsibilities", "description": "Management body responsibilities and oversight", "article": "Art. 4", "reference_url": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj", "evidence_types": "board-minutes,training,policies", "automation_level": "Low", "weight": 8},
+    {"title": "Business continuity and backup", "description": "Business continuity including backup and recovery", "article": "Art. 11–16", "reference_url": "https://eur-lex.europa.eu/eli/reg/2022/2554/oj", "evidence_types": "bcp,backup-log,exercise-report", "automation_level": "Medium", "weight": 12},
+    {"title": "Asset management and classification", "description": "Maintain up-to-date asset inventories and classification (implicit in framework)", "evidence_types": "inventory,cmdb,standards", "automation_level": "Medium", "weight": 6},
+    {"title": "Logging and monitoring", "description": "Monitoring, detection and logging to support resilience (implicit in framework)", "evidence_types": "siem,log-policy,runbook", "automation_level": "High", "weight": 10},
+    {"title": "Vulnerability and patch management", "description": "Identify and remediate vulnerabilities and apply patches timely (implicit in framework)", "evidence_types": "vuln-scan,patch-log,policy", "automation_level": "High", "weight": 8}
+  ]
+}

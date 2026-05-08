@@ -1,26 +1,34 @@
 # Python
+.venv/
 __pycache__/
 *.pyc
-.venv/
+*.pyo
+*.pyd
 
-# Agent logs
+# Agent
 agent_logs/
 
-# Terraform
+# Terraform in infra/
 infra/.terraform/
-infra/terraform.tfstate
-infra/terraform.tfstate.*
+infra/*.tfstate
+infra/*.tfstate.*
 infra/*.tfplan
+infra/tfplan*
+infra/.terraform.lock.hcl
+
+# Env
+.env
+*.env
+
+# Node
+node_modules/
+.next/
+dist/
+build/
+
+# Runtime-generated local data
+backend/uploaded_files/
+backend/reports/
 
 # macOS
 .DS_Store
-
-# IDE
-.vscode/
-.idea/
-
-# Environment
-.env
-
-# Other
-infra/old_tf_backup/.terraform/providers
