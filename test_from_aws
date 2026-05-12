@@ -1,0 +1,59 @@
+import boto3
+import gzip
+import json
+import os
+import urllib.request
+import urllib.error
+import urllib.parse
+
+s3 = boto3.client("s3")
+
+OPSWATCH_URL = os.environ["OPSWATCH_URL"]
+OPSWATCH_TOKEN = os.environ["OPSWATCH_TOKEN"]
+
+
+def lambda_handler(event, context):
+      results = []
+      for record in event.get("Records", []):
+          bucket = record["s3"]["bucket"]["name"]
+          key = urllib.parse.unquote_plus(record["s3"]["object"]["key"])
+          print(f"Processing s3://{bucket}/{key}")
+          try:
+              body = _download(bucket, key)
+              payload = json.loads(body)
+              ct_records = payload.get("Records") or []
+              print(f"  -> {len(ct_records)} CloudTrail records")
+              result = _post_to_opswatch(payload)
+              print(f"  -> OpsWatch ingested {result.get('created', 0)}, failed {result.get('failed', 0)}")
+              results.append({"key": key, "status": "ok", **result})
+          except Exception as exc:
+              print(f"  ERROR processing {key}: {exc}")
+              results.append({"key": key, "status": "error", "error": str(exc)})
+      return {"ok": True, "results": results}
+
+
+  def _download(bucket, key):
+      obj = s3.get_object(Bucket=bucket, Key=key)
+      raw = obj["Body"].read()
+      if key.endswith(".gz"):
+          raw = gzip.decompress(raw)
+      return raw
+
+
+  def _post_to_opswatch(payload):
+      body = json.dumps(payload).encode("utf-8")
+      req = urllib.request.Request(
+          OPSWATCH_URL,
+          data=body,
+          headers={
+              "Content-Type": "application/json",
+              "Authorization": f"Bearer {OPSWATCH_TOKEN}",
+          },
+          method="POST",
+      )
+      try:
+          with urllib.request.urlopen(req, timeout=30) as resp:
+              return json.loads(resp.read())
+      except urllib.error.HTTPError as e:
+          detail = e.read().decode("utf-8", errors="replace")
+          raise RuntimeError(f"HTTP {e.code}: {detail}") from e
