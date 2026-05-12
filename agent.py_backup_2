@@ -8,6 +8,8 @@ from datetime import datetime, timezone
 from dotenv import load_dotenv
 from openai import OpenAI
 
+##test
+
 load_dotenv()
 
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
